@@ -4,6 +4,9 @@ import { API_URL } from "../servicios/api";
 import type { Propiedad } from "../tipos/Propiedad";
 import type { Comentario } from "../tipos/Comentario";
 import "../estilos/Consultas.css";
+import Cargando from "../componentes/Cargando";
+import MensajeError from "../componentes/MensajeError";
+import EstadoVacio from "../componentes/EstadoVacio";
 
 // Cada consulta también tendrá los datos de la propiedad a la que pertenece.
 type Consulta = Comentario & {
@@ -159,11 +162,10 @@ export default function Consultas() {
     }
   }
 
-
-  // Mientras esperamos la información, mostramos un mensaje.
-  if (cargando) {
-    return <p>Cargando consultas...</p>;
-  }
+  // Mostramos un mensaje mientras esperamos al backend.
+    if (cargando) {
+      return <Cargando mensaje="Cargando consultas..." />;
+    }
 
   return (
     <main className="pagina-consultas">
@@ -174,13 +176,13 @@ export default function Consultas() {
       <p>Respondé las preguntas sobre tus propiedades.</p>
 
       {/* Mostramos un error si ocurrió algún problema. */}
-      {error && <p className="error-consultas">{error}</p>}
+      {error && <MensajeError mensaje={error} />}
 
-      {/* Si no existen consultas, mostramos un mensaje. */}
+      {/* Mostramos un mensaje si todavía no hay consultas. */}
       {consultas.length === 0 && !error && (
-        <p>Todavía no recibiste consultas.</p>
+        <EstadoVacio mensaje="Todavía no recibiste consultas." />
       )}
-
+      
       {/* map() recorre las consultas y crea una tarjeta por cada una. */}
       {consultas.map(consulta => (
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { API_URL } from "../servicios/api";
 import "../estilos/Registro.css";
+import { registrarVendedor } from "../servicios/auth";
 
 export default function Registro() {
   const navigate = useNavigate();
@@ -24,54 +24,52 @@ export default function Registro() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
+  
   // Se ejecuta cuando enviamos el formulario.
   async function registrar(e: React.SubmitEvent<HTMLFormElement>) {
+
     e.preventDefault();
     setError("");
     setCargando(true);
 
     try {
-      // Enviamos vendedor e inmobiliaria juntos al backend.
-      const res = await fetch(`${API_URL}/registro`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+
+      // Llamamos al servicio de registro.
+      await registrarVendedor({
+
+        // Datos del vendedor.
+        vendedor: {
+          nombreCompleto,
+          email,
+          contrasena,
+          telefono: telefono || null,
         },
-        body: JSON.stringify({
-          vendedor: {
-            nombreCompleto,
-            email,
-            contrasena,
-            telefono: telefono || null,
-          },
-          inmobiliaria: {
-            nombre: nombreInmobiliaria,
-            descripcion,
-            telefonoContacto,
-            emailContacto,
-            direccionOficina: direccionOficina || null,
-            urlLogo: urlLogo || null,
-          },
-        }),
+
+        // Datos de la inmobiliaria.
+        inmobiliaria: {
+          nombre: nombreInmobiliaria,
+          descripcion,
+          telefonoContacto,
+          emailContacto,
+          direccionOficina: direccionOficina || null,
+          urlLogo: urlLogo || null,
+        },
       });
 
-      // Si el backend rechaza los datos, mostramos el error.
-      if (!res.ok) {
-        const datos = await res.json();
-        throw new Error(datos.mensaje || "No se pudo registrar.");
-      }
-
-      // Después del registro, vamos al login.
+      // Si el registro fue exitoso, vamos al login.
       navigate("/login");
 
     } catch (err) {
+
       setError(
         err instanceof Error ? err.message : "Ocurrió un error."
       );
+
     } finally {
       setCargando(false);
     }
   }
+
 
   return (
     <main className="pagina-registro">

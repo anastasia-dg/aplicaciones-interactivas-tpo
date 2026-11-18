@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "../estilos/Encabezado.css";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Encabezado() {
 
@@ -9,17 +10,12 @@ export default function Encabezado() {
   // Hace que el encabezado se actualice al navegar.
   useLocation();
 
-  // Comprobamos si hay una sesión iniciada.
-  const token = localStorage.getItem("token");
+  // Obtenemos la sesión y la función de cierre del contexto.
+  const { token, cerrarSesion: logoutContexto } = useAuth();
 
-  // CERRAR SESIÓN
+ // Cierra la sesión y vuelve al inicio.
   function cerrarSesion() {
-
-    // Eliminamos los datos guardados del vendedor.
-    localStorage.removeItem("token");
-    localStorage.removeItem("inmobiliariaId");
-
-    // Redirigimos al inicio.
+    logoutContexto();
     navigate("/");
   }
 

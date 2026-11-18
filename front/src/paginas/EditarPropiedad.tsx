@@ -17,25 +17,21 @@ export default function EditarPropiedad() {
 
   // Obtenemos el ID desde la URL
   const { id } = useParams();
-
   // Guardamos los datos que recibimos del backend
   const [propiedad, setPropiedad] = useState<PropiedadEditable | null>(null);
-
+  // Guardamos el tipo seleccionado en el formulario.
+  const [tipoSeleccionado, setTipoSeleccionado] = useState("");
   // Guarda la URL de la foto que agregamos
   const [url, setUrl] = useState("");
-
   // Mensajes para informar errores o acciones exitosas
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
-
   // Controlamos cuándo se está cargando o guardando información
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
-
   // Recuperamos el token que guardamos al iniciar sesión.
   // Lo usamos para acceder a las rutas privadas del backend.
   const token = localStorage.getItem("token");
-
 
   // BUSCAR LA PROPIEDAD
   async function cargarPropiedad() {
@@ -69,6 +65,8 @@ export default function EditarPropiedad() {
 
       // Guardamos la propiedad para mostrarla en pantalla.
       setPropiedad(datos);
+      // Mostramos el tipo que ya tenía guardado la propiedad
+      setTipoSeleccionado(datos.tipo);
 
     } catch (err) {
 
@@ -108,6 +106,9 @@ export default function EditarPropiedad() {
     // que tengan el atributo name dentro del formulario.
     const datos = new FormData(e.currentTarget);
 
+    // Comprobamos si el tipo seleccionado es TERRENO.
+    const esTerreno = datos.get("tipo") === "TERRENO";
+
     // Los inputs devuelven textos.
     // Esta función convierte los campos opcionales a números.
     // Si están vacíos, devuelve null.
@@ -131,11 +132,12 @@ export default function EditarPropiedad() {
       zona: datos.get("zona"),
 
       superficieTotalM2: Number(datos.get("superficieTotalM2")),
-      superficieCubiertaM2: numeroOpcional("superficieCubiertaM2"),
-      ambientes: numeroOpcional("ambientes"),
-      dormitorios: numeroOpcional("dormitorios"),
-      banios: numeroOpcional("banios"),
-      antiguedadAnios: numeroOpcional("antiguedadAnios"),
+      // Si es TERRENO, los campos que no corresponden se envían como null.
+      superficieCubiertaM2: esTerreno ? null : numeroOpcional("superficieCubiertaM2"),
+      ambientes: esTerreno ? null : numeroOpcional("ambientes"),
+      dormitorios: esTerreno ? null : numeroOpcional("dormitorios"),
+      banios: esTerreno ? null : numeroOpcional("banios"),
+      antiguedadAnios: esTerreno ? null : numeroOpcional("antiguedadAnios"),
 
       // Obtenemos todas las características seleccionadas.
       tags: datos.getAll("tags").map((tag) => String(tag)),
@@ -526,7 +528,8 @@ export default function EditarPropiedad() {
         <label>Tipo de propiedad</label>
         <select
           name="tipo"
-          defaultValue={propiedad.tipo}
+          value={tipoSeleccionado}
+          onChange={(e) => setTipoSeleccionado(e.target.value)}
           disabled={finalizada || guardando}
         >
           <option value="CASA">Casa</option>
@@ -606,6 +609,9 @@ export default function EditarPropiedad() {
           disabled={finalizada || guardando}
         />
 
+      {/* Los terrenos no necesitan estos campos. */}
+      {tipoSeleccionado !== "TERRENO" && (
+        <>
         <label>Superficie cubierta (m²)</label>
         <input
           name="superficieCubiertaM2"
@@ -651,8 +657,9 @@ export default function EditarPropiedad() {
           defaultValue={propiedad.antiguedadAnios ?? ""}
           disabled={finalizada || guardando}
         />
+        </>
+      )}
 
-        
         {/* Mostramos marcadas las características que ya tiene la propiedad */}
         <h2>Características de la propiedad</h2>
 

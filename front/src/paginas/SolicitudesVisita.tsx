@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { API_URL } from "../servicios/api";
 import type { SolicitudVisita } from "../tipos/SolicitudVisita";
 import "../estilos/SolicitudesVisita.css";
+import Cargando from "../componentes/Cargando";
+import MensajeError from "../componentes/MensajeError";
+import EstadoVacio from "../componentes/EstadoVacio";
 
 export default function SolicitudesVisita() {
 
@@ -139,23 +142,23 @@ export default function SolicitudesVisita() {
     return fechaVisita <= ahora;
   }
 
-
   // Mostramos un mensaje mientras esperamos los datos.
-  if (cargando) return <p>Cargando solicitudes...</p>;
-
+  if (cargando) {
+    return <Cargando mensaje="Cargando solicitudes..." />;
+  }
 
   return (
     <main className="pagina-solicitudes">
       <h1>Solicitudes de visita</h1>
 
       {/* Mostramos el error si existe. */}
-      {error && <p className="error-solicitudes">{error}</p>}
+      {error && <MensajeError mensaje={error} />}
 
       {/* Mensaje cuando todavía no hay solicitudes. */}
       {solicitudes.length === 0 && !error && (
-        <p>Todavía no recibiste solicitudes de visita.</p>
+        <EstadoVacio mensaje="Todavía no recibiste solicitudes de visita." />
       )}
-
+      
       {/* Recorremos las solicitudes y mostramos una tarjeta por cada una. */}
       {solicitudes.map((solicitud) => (
         <article className="tarjeta-solicitud" key={solicitud.id}>

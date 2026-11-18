@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { API_URL } from "../servicios/api";
 import "../estilos/Actividad.css";
+import Cargando from "../componentes/Cargando";
+import MensajeError from "../componentes/MensajeError";
+import EstadoVacio from "../componentes/EstadoVacio";
 
 // Definimos cómo es una actividad que recibimos del backend.
 type Actividad = {
@@ -179,10 +182,9 @@ export default function Actividad() {
     }
   }
 
-
-  // Mientras esperamos al backend, mostramos este mensaje.
+  // Mostramos un mensaje mientras esperamos al backend.
   if (cargando) {
-    return <p>Cargando actividades...</p>;
+    return <Cargando mensaje="Cargando actividades..." />;
   }
 
   return (
@@ -199,11 +201,11 @@ export default function Actividad() {
       </p>
 
       {/* Si ocurrió un error, mostramos el mensaje. */}
-      {error && <p className="error-actividad">{error}</p>}
+      {error && <MensajeError mensaje={error} />}
 
-      {/* Si el arreglo está vacío, mostramos un mensaje. */}
+      {/* Mostramos un mensaje si no hay actividades. */}
       {actividades.length === 0 && !error && (
-        <p>Todavía no hay actividades registradas.</p>
+        <EstadoVacio mensaje="Todavía no hay actividades registradas." />
       )}
 
       {/* map() recorre las actividades y crea una tarjeta por cada una. */}

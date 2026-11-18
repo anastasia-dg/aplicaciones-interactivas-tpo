@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { API_URL } from "../servicios/api";
 import "../estilos/Reportes.css";
+import Cargando from "../componentes/Cargando";
+import MensajeError from "../componentes/MensajeError";
+import EstadoVacio from "../componentes/EstadoVacio";
 
 // Definimos la estructura de los datos que devuelve el backend.
 type Reporte = {
@@ -91,16 +94,18 @@ export default function Reportes() {
   ) ?? 0;
 
 
+  // Mostramos un mensaje mientras esperamos los reportes.
   if (cargando) {
-    return <p>Cargando reportes...</p>;
+    return <Cargando mensaje="Cargando reportes..." />;
   }
 
+  // Mostramos el error si falla la petición.
   if (error) {
-    return <p className="error-reportes">{error}</p>;
+    return <MensajeError mensaje={error} />;
   }
 
   if (!reporte) {
-    return <p>No hay reportes disponibles.</p>;
+    return <EstadoVacio mensaje="No hay reportes disponibles." />;
   }
 
   return (
@@ -137,7 +142,7 @@ export default function Reportes() {
         <h2>Propiedades por estado</h2>
 
         {reporte.propiedadesPorEstado.length === 0 ? (
-          <p>Todavía no hay propiedades registradas.</p>
+          <EstadoVacio mensaje="Todavía no hay propiedades registradas." />
         ) : (
 
           <table>
@@ -170,7 +175,7 @@ export default function Reportes() {
         <h2>Publicaciones por mes</h2>
 
         {reporte.publicacionesPorMes.length === 0 ? (
-          <p>Todavía no hay publicaciones.</p>
+          <EstadoVacio mensaje="Todavía no hay publicaciones." />
         ) : (
 
           <table>
@@ -203,7 +208,7 @@ export default function Reportes() {
         <h2>Ventas y alquileres por mes</h2>
 
         {reporte.operacionesPorMes.length === 0 ? (
-          <p>Todavía no hay operaciones concretadas.</p>
+          <EstadoVacio mensaje="Todavía no hay operaciones concretadas." />
         ) : (
 
           <table>

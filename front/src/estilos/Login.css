@@ -57,3 +57,39 @@
 .enlace-registro a:hover {
   text-decoration: underline;
 }
+
+/* Contenedor de la contraseña y su botón */
+.campo-contrasena {
+    position: relative;
+    width: 100%;
+}
+
+/* Dejamos espacio para el botón dentro del input */
+.pagina-login .campo-contrasena input {
+    width: 100%;
+    padding-right: 85px;
+    box-sizing: border-box;
+}
+
+/* Botón para mostrar u ocultar la contraseña */
+.pagina-login .boton-mostrar-contrasena {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #1e3a8a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    width: auto;
+}
+
+.pagina-login .boton-mostrar-contrasena:hover {
+    background: transparent;
+    text-decoration: underline;
+}
+

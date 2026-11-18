@@ -1,16 +1,28 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
-// Este componente protege las páginas del vendedor.
+// Componente que protege las rutas privadas del vendedor.
 export default function RutaProtegida() {
 
-  // Buscamos el token guardado cuando inició sesión.
-  const token = localStorage.getItem("token");
+  // Consultamos si el vendedor tiene una sesión iniciada.
+  const { autenticado } = useAuth();
 
-  // Si no hay token, enviamos al usuario al login.
-  if (!token) {
-    return <Navigate to="/login" replace />; //NAVIGATE Redirige automáticamente al login cuando no encontramos el token.
+  // useLocation nos permite conocer la ruta actual
+  const location = useLocation();
+
+  // Si no está autenticado, lo enviamos al login.
+  if (!autenticado) {
+    return (
+      <Navigate
+        to="/login"
+        replace //reemplaza la entrada actual del historial de navegación
+        //state permite enviar información a otra ruta
+        //desde: guarda la ubicación a la que quería ingresar el vendedor
+        state={{ desde: location }}
+      />
+    );
   }
 
-  // Si hay token, mostramos la página que quiere visitar.
-  return <Outlet />; // OUTLET Es un componente de React Router que muestra las páginas que están dentro de una ruta protegida.
+  // Si está autenticado, mostramos la página solicitada
+  return <Outlet />;
 }

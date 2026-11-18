@@ -3,6 +3,8 @@ import { Link, useNavigate} from "react-router";
 import { API_URL } from "../servicios/api";
 import type { Inmobiliaria } from "../tipos/Propiedad";
 import "../estilos/MiInmobiliaria.css";
+import Cargando from "../componentes/Cargando";
+import MensajeError from "../componentes/MensajeError";
 
 export default function MiInmobiliaria() {
 
@@ -189,14 +191,19 @@ export default function MiInmobiliaria() {
 
 
 
+  // Mostramos un mensaje mientras esperamos los datos.
   if (cargando) {
-    return <p>Cargando inmobiliaria...</p>;
+    return <Cargando mensaje="Cargando inmobiliaria..." />;
   }
 
+  // Mostramos el error o avisamos que no se encontró la inmobiliaria
   if (!inmobiliaria) {
-    return <p>{error || "No se encontró la inmobiliaria."}</p>;
+    return (
+      <MensajeError
+        mensaje={error || "No se encontró la inmobiliaria."}
+      />
+    );
   }
-
   return (
     <main className="pagina-mi-inmobiliaria">
 
@@ -277,7 +284,7 @@ export default function MiInmobiliaria() {
 
       {/* Mensajes de éxito o error después de guardar. */}
       {mensaje && <p className="mensaje-inmobiliaria">{mensaje}</p>}
-      {error && <p className="error-inmobiliaria">{error}</p>}
+      {error && <MensajeError mensaje={error} />}
       
           {/* Sección para eliminar la inmobiliaria */}
           <section className="seccion-eliminar-inmobiliaria">

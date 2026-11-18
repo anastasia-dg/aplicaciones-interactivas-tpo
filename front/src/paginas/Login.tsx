@@ -1,14 +1,15 @@
 import { useState } from "react";
-import {Link, useNavigate } from "react-router"; //para cambiar de pagina desde el codigo, sin hacer click en un enlace
-import { API_URL } from "../servicios/api";
+import { Link, useNavigate, useLocation } from "react-router"; //para cambiar de pagina desde el codigo, sin hacer click en un enlace
 import "../estilos/Login.css";
-
+import { useAuth } from "../hooks/useAuth";
 
 export default function Login() {
 
     // Guardamos los datos del formulario.
     const [email, setEmail] = useState("");
     const [contrasena, setContrasena] = useState("");
+    // Controla si la contraseña se muestra o se oculta.
+    const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
     // Controlamos los errores y el envío.
     const [error, setError] = useState("");
@@ -17,54 +18,54 @@ export default function Login() {
     // Permite cambiar de página desde el código.
     const navigate = useNavigate();
 
-    // Se ejecuta cuando el vendedor envía el formulario.
-    async function iniciarSesion(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault();
+    // Recuperamos la información de la navegación
+    const location = useLocation();
 
+    // Obtenemos la ruta solicitada antes del login
+    // Si no existe, utilizamos el panel principal
+       /*location: contiene la información de la ubicación actual dentro de la aplicación.
+        state: contiene la información que enviamos desde otra ruta.
+        ?.: permite acceder a una propiedad sin generar un error si state es null o undefined.
+        desde: es el nombre que elegimos para guardar la ubicación anterior
+        pathname: indica la ruta de la página.
+        search: contiene los parámetros de la URL.
+        hash: indica un fragmento o sección dentro de la página. */
+    const destino = location.state?.desde
+    ? location.state.desde.pathname +
+        location.state.desde.search +
+        location.state.desde.hash
+    : "/panel";
+
+    // Obtenemos la función de inicio de sesión del contexto.
+    const { iniciarSesion: loginContexto } = useAuth();
+        
+    // Se ejecuta cuando enviamos el formulario
+    async function iniciarSesion(e: React.SubmitEvent<HTMLFormElement>) {
+
+        e.preventDefault(); //evitar el comportamiento predeterminado de un evento
         setError("");
         setCargando(true);
 
-        try {
-            // Enviamos el email y la contraseña al backend.
-            const res = await fetch(`${API_URL}/login`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ //convierte un objeto Javascript a texto con formato JSON
-                    email,
-                    contrasena,
-                }),
-            });
+    try {
 
-            // Comprobamos si las credenciales son correctas.
-            if (!res.ok) {
-                const datos = await res.json();
-                throw new Error(datos.mensaje || "No se pudo iniciar sesión.");
-            }
+        // El contexto se encarga de iniciar y guardar la sesión.
+        await loginContexto(email, contrasena);
 
-            // Recibimos los datos del vendedor y su token.
-            const datos = await res.json();
+        // Volvemos a la página que el vendedor quería visitar.
+        navigate(destino, { replace: true });
 
-            // Guardamos el token para las páginas del vendedor.
-            localStorage.setItem("token", datos.token);
+    } catch (err) {
 
-            // Guardamos la inmobiliaria del vendedor.
-            localStorage.setItem("inmobiliariaId", String(datos.vendedor.inmobiliaria.id));
+        // Mostramos el error si falla el inicio de sesión.
+        setError(
+        err instanceof Error ? err.message : "Ocurrió un error."
+        );
 
-            // Después del login, llevamos al vendedor al panel principal.
-            navigate("/panel");
-
-        } catch (err) {
-            // Mostramos el error si falla el inicio de sesión.
-            setError(
-                err instanceof Error ? err.message : "Ocurrió un error."
-            );
-
-        } finally {
-            setCargando(false);
-        }
+    } finally {
+        setCargando(false);
     }
+    }
+
 
     return (
         <main className="pagina-login">
@@ -84,14 +85,29 @@ export default function Login() {
                     required
                 />
 
+                
                 <label htmlFor="contrasena">Contraseña</label>
-                <input
-                    id="contrasena"
-                    type="password" //muestra los puntitos
-                    value={contrasena}
-                    onChange={(e) => setContrasena(e.target.value)}
-                    required
-                />
+
+                <div className="campo-contrasena">
+
+                    <input
+                        id="contrasena"
+                        type={mostrarContrasena ? "text" : "password"}
+                        value={contrasena}
+                        onChange={(e) => setContrasena(e.target.value)}
+                        required
+                    />
+
+                    {/* Cambia la visibilidad de la contraseña */}
+                    <button
+                        type="button"
+                        className="boton-mostrar-contrasena"
+                        onClick={() => setMostrarContrasena(!mostrarContrasena)}
+                    >
+                        {mostrarContrasena ? "Ocultar" : "Mostrar"}
+                    </button>
+
+                </div>
 
                 {/* Mostramos el error si existe. */}
                 {error && <p className="error-login">{error}</p>}

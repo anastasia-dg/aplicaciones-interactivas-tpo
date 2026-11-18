@@ -14,13 +14,12 @@ export default function NuevaPropiedad() {
 
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
-
+  // Guardamos el tipo de propiedad seleccionado.
+  const [tipo, setTipo] = useState("CASA");
   // Guarda las fotos que vamos agregando al formulario.
   const [fotos, setFotos] = useState<FotoNueva[]>([]);
-
   // Guarda la URL que estamos escribiendo.
   const [urlFoto, setUrlFoto] = useState("");
-
   const navigate = useNavigate();
 
 
@@ -135,11 +134,17 @@ export default function NuevaPropiedad() {
       direccion: String(datos.get("direccion")).trim(),
       zona: String(datos.get("zona")).trim(),
       superficieTotalM2: Number(datos.get("superficieTotalM2")),
-      superficieCubiertaM2: numeroOpcional("superficieCubiertaM2"),
-      ambientes: numeroOpcional("ambientes"),
-      dormitorios: numeroOpcional("dormitorios"),
-      banios: numeroOpcional("banios"),
-      antiguedadAnios: numeroOpcional("antiguedadAnios"),
+      // Si es un terreno, estos campos se guardan como null
+      superficieCubiertaM2:
+        tipo === "TERRENO" ? null : numeroOpcional("superficieCubiertaM2"),
+      ambientes:
+        tipo === "TERRENO" ? null : numeroOpcional("ambientes"),
+      dormitorios:
+        tipo === "TERRENO" ? null : numeroOpcional("dormitorios"),
+      banios:
+        tipo === "TERRENO" ? null : numeroOpcional("banios"),
+      antiguedadAnios:
+        tipo === "TERRENO" ? null : numeroOpcional("antiguedadAnios"),
       // getAll() obtiene todos los checkboxes marcados con name="tags".
       tags: datos.getAll("tags").map((tag) => String(tag)),
       inmobiliariaId,
@@ -230,7 +235,12 @@ export default function NuevaPropiedad() {
         <textarea name="descripcion" required />
 
         <label>Tipo de propiedad</label>
-        <select name="tipo" required>
+        <select
+          name="tipo"
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value)}
+          required
+        >
           <option value="CASA">Casa</option>
           <option value="DEPARTAMENTO">Departamento</option>
           <option value="TERRENO">Terreno</option>
@@ -272,27 +282,32 @@ export default function NuevaPropiedad() {
           step="0.01"
           required
         />
-
-        <label>Superficie cubierta (m²)</label>
-        <input
-          name="superficieCubiertaM2"
-          type="number"
-          min="0.01"
-          step="0.01"
-        />
-
-        <label>Ambientes</label>
-        <input name="ambientes" type="number" min="0" />
-
-        <label>Dormitorios</label>
-        <input name="dormitorios" type="number" min="0" />
-
-        <label>Baños</label>
-        <input name="banios" type="number" min="0" />
-
-        <label>Antigüedad (años)</label>
-        <input name="antiguedadAnios" type="number" min="0" />
         
+        {/* Estos campos no corresponden cuando la propiedad es un terreno. */}
+        {tipo !== "TERRENO" && (
+          <>
+            <label>Superficie cubierta (m²)</label>
+            <input
+              name="superficieCubiertaM2"
+              type="number"
+              min="0.01"
+              step="0.01"
+            />
+
+            <label>Ambientes</label>
+            <input name="ambientes" type="number" min="0" />
+
+            <label>Dormitorios</label>
+            <input name="dormitorios" type="number" min="0" />
+
+            <label>Baños</label>
+            <input name="banios" type="number" min="0" />
+
+            <label>Antigüedad (años)</label>
+            <input name="antiguedadAnios" type="number" min="0" />
+          </>
+        )}
+
         {/* Amenities disponibles para esta propiedad */}
         <h2>Características de la propiedad</h2>
 
@@ -309,8 +324,6 @@ export default function NuevaPropiedad() {
             </label>
         ))}
         </div>
-
-
 
         {/* SECCIÓN DE FOTOS */}
         <h2>Fotos de la propiedad</h2>
