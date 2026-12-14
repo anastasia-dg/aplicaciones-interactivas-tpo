@@ -1,4 +1,4 @@
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, Repository } from "typeorm"
 import { AppDataSource } from "../config/data-source";
 import { EventoAlertaPendiente } from
   "../entities/evento-alerta-pendiente.entity";
@@ -6,14 +6,14 @@ import { EventoAlertaPendiente } from
 
 class EventoAlertaPendienteRepository {
 
-  // Obtenemos el repositorio de TypeORM
-  private get repository():
-    Repository<EventoAlertaPendiente> {
+  // Obtenemos el repositorio de TypeORM.
+  private get repository(): Repository<EventoAlertaPendiente> {
 
     return AppDataSource.getRepository(
       EventoAlertaPendiente
     );
   }
+
 
   // CREAR UN EVENTO PENDIENTE
 
@@ -32,7 +32,7 @@ class EventoAlertaPendienteRepository {
   }
 
 
-  // BUSCAR EVENTOS QUE TODAVIA NO SE PROCESARON
+  // BUSCAR EVENTOS PENDIENTES
 
   buscarPendientes(): Promise<EventoAlertaPendiente[]> {
 
@@ -42,12 +42,12 @@ class EventoAlertaPendienteRepository {
         procesado: false,
       },
 
-      // Procesamos primero los eventos mas antiguos.
+      // Priorizamos los eventos con menos intentos.
       order: {
+        intentos: "ASC",
         id: "ASC",
       },
 
-      // Procesamos hasta 50 eventos por vez.
       take: 50,
     });
   }
@@ -66,17 +66,16 @@ class EventoAlertaPendienteRepository {
 
         where: { id },
 
-        // Evitamos que dos procesos generen
-        // las novedades del mismo evento.
+        // Evitamos procesar un mismo evento
+        // simultaneamente.
         lock: {
           mode: "pessimistic_write",
         },
-
       });
   }
 
 
-  // ACTUALIZAR EL EVENTO
+  // ACTUALIZAR UN EVENTO
 
   actualizar(
     evento: EventoAlertaPendiente,
@@ -90,6 +89,6 @@ class EventoAlertaPendienteRepository {
 
 }
 
-// Creamos una instancia
+
 export const eventoAlertaPendienteRepository =
   new EventoAlertaPendienteRepository();

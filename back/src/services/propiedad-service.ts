@@ -554,7 +554,7 @@ class PropiedadService {
         ) {
 
           throw new Error(
-            "No se puede cancelar ni finalizar la propiedad con visitas futuras confirmadas"
+            "No se puede cancelar ni finalizar una propiedad con visitas futuras confirmadas"
           );
         }
 

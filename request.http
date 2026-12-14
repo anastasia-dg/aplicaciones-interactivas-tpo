@@ -1,0 +1,154 @@
+@baseUrl = http://localhost:3000
+
+### Comprobar que funciona el backend
+GET {{baseUrl}}/health
+
+
+### Previsualizar una busqueda valida
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "tipo": "CASA"
+}
+
+
+### Crear una alerta valida
+# @name crearAlerta
+POST {{baseUrl}}/alertas
+Content-Type: application/json
+
+{
+    "nombre": "Interesado de prueba",
+    "telefono": "1112345678",
+    "operacion": "VENTA",
+    "tipo": "CASA"
+}
+
+
+### Consultar la alerta creada
+GET {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}?page=1&limit=10
+
+
+### ERROR 400 - Falta la operacion
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "tipo": "CASA"
+}
+
+
+### ERROR 400 - Solamente tiene operacion
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA"
+}
+
+
+### ERROR 400 - Precio sin moneda
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "precioMax": 100000
+}
+
+
+### ERROR 400 - Rango de precio incorrecto
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "moneda": "USD",
+    "precioMin": 150000,
+    "precioMax": 100000
+}
+
+
+### ERROR 400 - Amenity inexistente
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "amenities": ["amenity_inexistente"]
+}
+
+
+### ERROR 400 - Zona inexistente
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "zonas": ["Zona_inexistente_123"]
+}
+
+
+### Pausar alerta
+PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/estado
+Content-Type: application/json
+
+{
+    "estado": "PAUSADA"
+}
+
+
+### ERROR 409 - Pausar una alerta que ya esta pausada
+PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/estado
+Content-Type: application/json
+
+{
+    "estado": "PAUSADA"
+}
+
+
+### Reactivar alerta
+PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/estado
+Content-Type: application/json
+
+{
+    "estado": "ACTIVA"
+}
+
+
+### Editar criterios
+PUT {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "tipo": "DEPARTAMENTO",
+    "moneda": "USD",
+    "precioMax": 150000
+}
+
+
+### Marcar todas las novedades como vistas
+PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/novedades/vistas
+Content-Type: application/json
+
+{
+    "todas": true
+}
+
+
+### Eliminar alerta
+DELETE {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
+
+
+### ERROR 404 - Consultar la alerta eliminada
+GET {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
+
+
+### Consultar historial de precios
+GET {{baseUrl}}/propiedades/7/historial-precios
+
+### Listar propiedades con informacion de baja de precio
+GET {{baseUrl}}/propiedades?page=1&limit=10

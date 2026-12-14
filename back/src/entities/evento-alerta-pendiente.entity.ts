@@ -8,10 +8,12 @@ import {
 } from "typeorm";
 import { Propiedad } from "./propiedad.entity";
 import { HistorialPrecio } from "./historial-precio.entity";
-import { TipoNovedad } from "./enums";
+import {
+  TipoNovedad,
+  TipoOperacion,
+  TipoPropiedad,
+} from "./enums";
 
-
-// Representa un evento pendiente de generar novedades
 
 @Entity("eventos_alertas_pendientes")
 export class EventoAlertaPendiente {
@@ -20,8 +22,8 @@ export class EventoAlertaPendiente {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  // Clave unica para identificar el evento
-  // y evitar registrarlo mas de una vez.
+
+  // Clave unica para evitar eventos duplicados.
   @Column({
     type: "varchar",
     length: 100,
@@ -30,7 +32,7 @@ export class EventoAlertaPendiente {
   clave!: string;
 
 
-  // Indica si es una publicacion o una baja de precio.
+  // Tipo de evento ocurrido.
   @Column({
     type: "enum",
     enum: TipoNovedad,
@@ -47,8 +49,7 @@ export class EventoAlertaPendiente {
   propiedad!: Propiedad;
 
 
-  // Cambio de precio relacionado.
-  // Solo corresponde a las bajas de precio.
+  // Cambio de precio relacionado con el evento.
   @ManyToOne(() => HistorialPrecio, {
     nullable: true,
     onDelete: "CASCADE",
@@ -57,8 +58,7 @@ export class EventoAlertaPendiente {
   historialPrecio!: HistorialPrecio | null;
 
 
-  // Guardamos los IDs de las alertas que coincidieron
-  // en el momento de producirse el evento.
+  // IDs de las alertas coincidentes.
   @Column({
     type: "integer",
     array: true,
@@ -67,7 +67,75 @@ export class EventoAlertaPendiente {
   alertasIds!: number[];
 
 
-  // Indica si ya generamos las novedades.
+  // CARACTERISTICAS DE LA PROPIEDAD
+  // EN EL MOMENTO DEL EVENTO
+
+  @Column({
+    type: "varchar",
+    length: 20,
+    nullable: true,
+  })
+  operacion!: TipoOperacion | null;
+
+
+  @Column({
+    type: "varchar",
+    length: 20,
+    nullable: true,
+  })
+  tipoPropiedad!: TipoPropiedad | null;
+
+
+  @Column({
+    type: "varchar",
+    length: 3,
+    nullable: true,
+  })
+  moneda!: "ARS" | "USD" | null;
+
+
+  @Column({
+    type: "decimal",
+    precision: 14,
+    scale: 2,
+    nullable: true,
+  })
+  precio!: string | null;
+
+
+  @Column({
+    type: "varchar",
+    length: 120,
+    nullable: true,
+  })
+  zona!: string | null;
+
+
+  @Column({
+    type: "smallint",
+    nullable: true,
+  })
+  ambientes!: number | null;
+
+
+  @Column({
+    type: "varchar",
+    array: true,
+    default: () => "'{}'",
+  })
+  amenities!: string[];
+
+
+  // Indica si se guardaron los criterios
+  // correspondientes al momento del evento.
+  @Column({
+    type: "boolean",
+    default: false,
+  })
+  capturaCompleta!: boolean;
+
+
+  // Indica si el evento ya fue procesado.
   @Column({
     type: "boolean",
     default: false,
@@ -83,7 +151,7 @@ export class EventoAlertaPendiente {
   intentos!: number;
 
 
-  // Guardamos el ultimo error, si hubo alguno.
+  // Mensaje del ultimo error.
   @Column({
     type: "text",
     nullable: true,
@@ -91,12 +159,12 @@ export class EventoAlertaPendiente {
   ultimoError!: string | null;
 
 
-  // Fecha en la que se genero el evento.
+  // Fecha en la que ocurrio el evento.
   @CreateDateColumn()
   fechaCreacion!: Date;
 
 
-  // Fecha en la que se proceso correctamente.
+  // Fecha en la que termino el procesamiento.
   @Column({
     type: "timestamp",
     nullable: true,

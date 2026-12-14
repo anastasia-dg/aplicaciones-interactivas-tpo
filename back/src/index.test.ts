@@ -29,13 +29,28 @@ import {
 // por eso lo hacemos acá.
 beforeAll(async () => {
 
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error("Las pruebas requieren NODE_ENV=test");
+  }
+
+  if (
+    AppDataSource.options.database !==
+    "tpo_inmobiliario_test"
+  ) {
+    throw new Error("La base de datos debe ser la de pruebas");
+  }
+
+  if (!process.env.JWT_SECRET) {
+    process.env.JWT_SECRET =
+      "clave-exclusiva-para-tests-de-integracion";
+  }
+
   if (!AppDataSource.isInitialized) {
     await AppDataSource.initialize();
   }
 
   await AppDataSource.runMigrations();
 });
-
 // Antes de cada test vaciamos TODAS las tablas.
 //
 // TRUNCATE ... CASCADE ignora el orden de las foreign keys
@@ -109,6 +124,35 @@ async function crearInmobiliariaDePrueba(
     vendedor,
   });
 }
+// Iniciamos sesion con el vendedor de la inmobiliaria
+// para realizar peticiones que requieren autenticacion.
+
+async function obtenerToken(
+  inmobiliaria: Inmobiliaria
+): Promise<string> {
+
+  const inmobiliariaCompleta =
+    await inmobiliariaRepository.buscarPorId(
+      inmobiliaria.id
+    );
+
+  if (!inmobiliariaCompleta) {
+    throw new Error("Inmobiliaria no encontrada");
+  }
+
+  const respuesta = await request(app)
+    .post("/login")
+    .send({
+      email: inmobiliariaCompleta.vendedor.email,
+      contrasena: "clave-de-prueba",
+    });
+
+  expect(respuesta.status).toBe(200);
+
+  expect(respuesta.body.token).toBeDefined();
+
+  return respuesta.body.token;
+}
 
 // Crea una Propiedad asociada a la inmobiliaria recibida.
 // Todos los campos tienen un valor por defecto razonable para
@@ -123,6 +167,7 @@ async function crearPropiedadDePrueba(
     operacion: TipoOperacion;
     estado: EstadoPropiedad;
     precio: number;
+    superficieTotalM2: number;
     zona: string;
     ambientes: number | null;
     dormitorios: number | null;
@@ -142,13 +187,13 @@ async function crearPropiedadDePrueba(
     direccion: `Calle Falsa ${sufijo}`,
     zona: datos.zona ?? "Centro",
     superficieCubiertaM2: "80",
-    superficieTotalM2: "100",
+    superficieTotalM2: String(datos.superficieTotalM2 ?? 100),
     ambientes: datos.ambientes ?? 3,
     dormitorios: datos.dormitorios ?? 2,
     banios: datos.banios ?? 1,
     antiguedadAnios: 5,
     tags: datos.tags ?? [],
-    estado: datos.estado ?? EstadoPropiedad.BORRADOR,
+    estado: datos.estado ?? EstadoPropiedad.PUBLICADA,
     inmobiliaria,
   });
 }
@@ -333,8 +378,17 @@ describe("POST /registro y POST /login", () => {
         });
 
       expect(respuesta.status).toBe(200);
-      expect(respuesta.body.email).toBe(credenciales.email);
-      expect(respuesta.body.contrasenaHash).toBeUndefined();
+
+        expect(respuesta.body.vendedor.email).toBe(
+        credenciales.email
+        );
+
+        expect(respuesta.body.vendedor.contrasenaHash).toBeUndefined();
+
+        expect(respuesta.body.vendedor.contrasena).toBeUndefined();
+
+        expect(typeof respuesta.body.token).toBe("string");
+        expect(respuesta.body.token.length).toBeGreaterThan(0);
     });
 
 
@@ -387,6 +441,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(409);
@@ -412,6 +467,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(409);
@@ -432,6 +488,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(200);
@@ -457,6 +514,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.RESERVADA });
 
     expect(respuesta.status).toBe(409);
@@ -475,6 +533,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.RESERVADA });
 
     expect(respuesta.status).toBe(200);
@@ -492,6 +551,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.VENDIDA });
 
     expect(respuesta.status).toBe(409);
@@ -511,6 +571,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.VENDIDA });
 
     expect(respuesta.status).toBe(200);
@@ -528,6 +589,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.ALQUILADA });
 
     expect(respuesta.status).toBe(409);
@@ -547,6 +609,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.ALQUILADA });
 
     expect(respuesta.status).toBe(200);
@@ -564,6 +627,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(409);
@@ -582,6 +646,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(409);
@@ -600,6 +665,7 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: "NO_EXISTE" });
 
     expect(respuesta.status).toBe(400);
@@ -608,8 +674,11 @@ describe("PATCH /propiedades/:id/estado — máquina de estados", () => {
 
   test("cambiar el estado de una propiedad inexistente devuelve 404", async () => {
 
+    const inmobiliaria = await crearInmobiliariaDePrueba();
+
     const respuesta = await request(app)
       .patch("/propiedades/999999/estado")
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(respuesta.status).toBe(404);
@@ -1139,13 +1208,34 @@ describe("GET /propiedades — filtros y paginación", () => {
     // TESTS DE ORDENAMIENTO
     // ======================================================
 
+    // Creamos datos distintos para que el ordenamiento no se pruebe sobre una lista vacia.
+    async function crearPropiedadesParaOrdenar() {
+      const inmobiliaria = await crearInmobiliariaDePrueba();
+      const datos = [
+        { precio: 150000, superficieTotalM2: 120, fecha: "2026-02-01T12:00:00Z" },
+        { precio: 90000, superficieTotalM2: 150, fecha: "2026-03-01T12:00:00Z" },
+        { precio: 120000, superficieTotalM2: 90, fecha: "2026-01-01T12:00:00Z" },
+      ];
+      for (const dato of datos) {
+        const propiedad = await crearPropiedadDePrueba(inmobiliaria, {
+          precio: dato.precio,
+          superficieTotalM2: dato.superficieTotalM2,
+        });
+        await AppDataSource.getRepository(Propiedad).update(propiedad.id, {
+          fechaCreacion: new Date(dato.fecha),
+        });
+      }
+    }
+
     test("ordena propiedades por precio de menor a mayor", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=precio&orden=ASC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         expect(Number(propiedades[i].precio)).toBeGreaterThanOrEqual(
@@ -1156,12 +1246,14 @@ describe("GET /propiedades — filtros y paginación", () => {
 
 
     test("ordena propiedades por precio de mayor a menor", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=precio&orden=DESC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         expect(Number(propiedades[i].precio)).toBeLessThanOrEqual(
@@ -1172,12 +1264,14 @@ describe("GET /propiedades — filtros y paginación", () => {
 
 
     test("ordena propiedades por superficie de menor a mayor", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=superficie&orden=ASC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         expect(Number(propiedades[i].superficieTotalM2)).toBeGreaterThanOrEqual(
@@ -1188,12 +1282,14 @@ describe("GET /propiedades — filtros y paginación", () => {
 
 
     test("ordena propiedades por superficie de mayor a menor", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=superficie&orden=DESC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         expect(Number(propiedades[i].superficieTotalM2)).toBeLessThanOrEqual(
@@ -1204,12 +1300,14 @@ describe("GET /propiedades — filtros y paginación", () => {
 
 
     test("ordena propiedades por fecha de más antigua a más nueva", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=fecha&orden=ASC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         const fechaAnterior = new Date(
@@ -1226,12 +1324,14 @@ describe("GET /propiedades — filtros y paginación", () => {
 
 
     test("ordena propiedades por fecha de más nueva a más antigua", async () => {
+      await crearPropiedadesParaOrdenar();
       const response = await request(app)
         .get("/propiedades?ordenarPor=fecha&orden=DESC");
 
       expect(response.status).toBe(200);
 
       const propiedades = response.body.propiedades;
+      expect(propiedades).toHaveLength(3);
 
       for (let i = 1; i < propiedades.length; i++) {
         const fechaAnterior = new Date(
@@ -1346,18 +1446,21 @@ async function crearPropiedadOperada(
 
   const publicar = await request(app)
     .patch(`/propiedades/${propiedad.id}/estado`)
+    .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
     .send({ estado: EstadoPropiedad.PUBLICADA });
 
   expect(publicar.status).toBe(200);
 
   const reservar = await request(app)
     .patch(`/propiedades/${propiedad.id}/estado`)
+    .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
     .send({ estado: EstadoPropiedad.RESERVADA });
 
   expect(reservar.status).toBe(200);
 
   const finalizar = await request(app)
     .patch(`/propiedades/${propiedad.id}/estado`)
+    .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
     .send({ estado: estadoFinal });
 
   expect(finalizar.status).toBe(200);
@@ -1410,6 +1513,7 @@ describe("Inmobiliaria — administración", () => {
 
     const respuesta = await request(app)
       .patch(`/inmobiliarias/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send(datosActualizados);
 
     expect(respuesta.status).toBe(200);
@@ -1428,6 +1532,7 @@ describe("Inmobiliaria — administración", () => {
 
     const respuesta = await request(app)
       .patch(`/inmobiliarias/${primera.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(primera)}`)
       .send({ nombre: segunda.nombre });
 
     expect(respuesta.status).toBe(400);
@@ -1447,7 +1552,8 @@ describe("Inmobiliaria — administración", () => {
     });
 
     const respuesta = await request(app)
-      .delete(`/inmobiliarias/${inmobiliaria.id}`);
+      .delete(`/inmobiliarias/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(204);
     expect(
@@ -1466,7 +1572,8 @@ describe("Inmobiliaria — administración", () => {
     });
 
     const respuesta = await request(app)
-      .delete(`/inmobiliarias/${inmobiliaria.id}`);
+      .delete(`/inmobiliarias/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body.message).toBe(
@@ -1485,7 +1592,8 @@ describe("Inmobiliaria — administración", () => {
     });
 
     const respuesta = await request(app)
-      .delete(`/inmobiliarias/${inmobiliaria.id}`);
+      .delete(`/inmobiliarias/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body.message).toBe(
@@ -1504,6 +1612,7 @@ describe("Inmobiliaria — administración", () => {
 
     const respuesta = await request(app)
       .post("/inmobiliarias")
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({
         nombre: `Segunda inmobiliaria ${siguiente()}`,
         descripcion: "No debería poder crearse",
@@ -1566,8 +1675,10 @@ describe("Comentarios — consultas y respuestas", () => {
       });
 
     expect(respuesta.status).toBe(400);
-    expect(respuesta.body.message).toContain(
-      "El nombre del autor es obligatorio"
+    expect(respuesta.body.errores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ message: "El nombre del autor es obligatorio" }),
+      ])
     );
 
   });
@@ -1586,8 +1697,10 @@ describe("Comentarios — consultas y respuestas", () => {
       });
 
     expect(respuesta.status).toBe(400);
-    expect(respuesta.body.message).toContain(
-      "La pregunta es obligatoria"
+    expect(respuesta.body.errores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ message: "La pregunta es obligatoria" }),
+      ])
     );
 
   });
@@ -1601,6 +1714,7 @@ describe("Comentarios — consultas y respuestas", () => {
 
     const respuesta = await request(app)
       .patch(`/comentarios/${comentario.id}/responder`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ respuesta: "Sí, tiene garaje." });
 
     expect(respuesta.status).toBe(200);
@@ -1617,15 +1731,17 @@ describe("Comentarios — consultas y respuestas", () => {
 
     const primeraRespuesta = await request(app)
       .patch(`/comentarios/${comentario.id}/responder`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ respuesta: "Primera respuesta" });
 
     expect(primeraRespuesta.status).toBe(200);
 
     const segundaRespuesta = await request(app)
       .patch(`/comentarios/${comentario.id}/responder`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ respuesta: "Segunda respuesta" });
 
-    expect(segundaRespuesta.status).toBe(400);
+    expect(segundaRespuesta.status).toBe(409);
     expect(segundaRespuesta.body.message).toBe(
       "El comentario ya fue respondido"
     );
@@ -1678,7 +1794,8 @@ describe("Comentarios — consultas y respuestas", () => {
     await crearComentarioDePrueba(propiedad);
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(1);
@@ -1746,6 +1863,7 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const respuesta = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CONFIRMADA });
 
     expect(respuesta.status).toBe(200);
@@ -1764,6 +1882,7 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const respuesta = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.RECHAZADA });
 
     expect(respuesta.status).toBe(200);
@@ -1782,6 +1901,7 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const respuesta = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CANCELADA });
 
     expect(respuesta.status).toBe(200);
@@ -1800,12 +1920,14 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const confirmar = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CONFIRMADA });
 
     expect(confirmar.status).toBe(200);
 
     const realizar = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.REALIZADA });
 
     expect(realizar.status).toBe(200);
@@ -1824,9 +1946,10 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const respuesta = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.REALIZADA });
 
-    expect(respuesta.status).toBe(400);
+    expect(respuesta.status).toBe(409);
     expect(respuesta.body.message).toBe(
       "Cambio de estado de solicitud no permitido"
     );
@@ -1842,15 +1965,17 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const confirmar = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CONFIRMADA });
 
     expect(confirmar.status).toBe(200);
 
     const respuesta = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.PENDIENTE });
 
-    expect(respuesta.status).toBe(400);
+    expect(respuesta.status).toBe(409);
     expect(respuesta.body.message).toBe(
       "Cambio de estado de solicitud no permitido"
     );
@@ -1866,12 +1991,14 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const confirmar = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CONFIRMADA });
 
     expect(confirmar.status).toBe(200);
 
     const respuesta = await request(app)
       .patch(`/propiedades/${propiedad.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ descripcion: "Descripción que no debe guardarse" });
 
     expect(respuesta.status).toBe(409);
@@ -1890,12 +2017,14 @@ describe("Solicitudes de visita — creación y estados", () => {
 
     const confirmar = await request(app)
       .patch(`/solicitudes-visita/${solicitud.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoSolicitudVisita.CONFIRMADA });
 
     expect(confirmar.status).toBe(200);
 
     const respuesta = await request(app)
-      .delete(`/propiedades/${propiedad.id}`);
+      .delete(`/propiedades/${propiedad.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(409);
     expect(respuesta.body.mensaje).toBe(
@@ -1913,7 +2042,8 @@ describe("Solicitudes de visita — creación y estados", () => {
     await crearSolicitudPendiente(propiedad);
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(1);
@@ -2081,7 +2211,8 @@ describe("Reseñas — creación y consulta", () => {
       });
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(1);
@@ -2106,7 +2237,8 @@ describe("Actividades / notificaciones", () => {
     await crearComentarioDePrueba(propiedad);
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body[0].leida).toBe(false);
@@ -2121,17 +2253,20 @@ describe("Actividades / notificaciones", () => {
     await crearComentarioDePrueba(propiedad);
 
     const actividades = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
     const actividadId = actividades.body[0].id;
 
     const respuesta = await request(app)
-      .patch(`/actividades/${actividadId}/leida`);
+      .patch(`/actividades/${actividadId}/leida`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.leida).toBe(true);
 
     const consulta = await request(app)
-      .get(`/actividades/${actividadId}`);
+      .get(`/actividades/${actividadId}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(consulta.status).toBe(200);
     expect(consulta.body.leida).toBe(true);
@@ -2152,7 +2287,8 @@ describe("Actividades / notificaciones", () => {
     await crearComentarioDePrueba(segundaPropiedad);
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${primeraInmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${primeraInmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(primeraInmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(1);
@@ -2173,12 +2309,14 @@ describe("Actividades / notificaciones", () => {
 
     const cambio = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(cambio.status).toBe(200);
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(1);
@@ -2203,7 +2341,8 @@ describe("Actividades / notificaciones", () => {
     });
 
     const respuesta = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     const noLeidas = respuesta.body.filter(
       (actividad: { leida: boolean }) => !actividad.leida
@@ -2213,10 +2352,12 @@ describe("Actividades / notificaciones", () => {
     expect(noLeidas).toHaveLength(2);
 
     await request(app)
-      .patch(`/actividades/${respuesta.body[0].id}/leida`);
+      .patch(`/actividades/${respuesta.body[0].id}/leida`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     const actividadesActualizadas = await request(app)
-      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`);
+      .get(`/actividades/inmobiliaria/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     const noLeidasDespues =
       actividadesActualizadas.body.filter(
@@ -2251,7 +2392,8 @@ describe("Dashboard — reportes de una inmobiliaria", () => {
     });
 
     const respuesta = await request(app)
-      .get(`/dashboard/${inmobiliaria.id}`);
+      .get(`/dashboard/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.propiedadesPorEstado).toEqual(
@@ -2275,18 +2417,22 @@ describe("Dashboard — reportes de una inmobiliaria", () => {
     const inmobiliaria = await crearInmobiliariaDePrueba();
 
     for (let numero = 0; numero < 2; numero++) {
-      const propiedad = await crearPropiedadDePrueba(inmobiliaria);
+      const propiedad = await crearPropiedadDePrueba(inmobiliaria, {
+        estado: EstadoPropiedad.BORRADOR,
+      });
       await agregarFotoDePortada(propiedad);
 
       const respuesta = await request(app)
         .patch(`/propiedades/${propiedad.id}/estado`)
+        .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
         .send({ estado: EstadoPropiedad.PUBLICADA });
 
       expect(respuesta.status).toBe(200);
     }
 
     const respuesta = await request(app)
-      .get(`/dashboard/${inmobiliaria.id}`);
+      .get(`/dashboard/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.publicacionesPorMes).toHaveLength(1);
@@ -2314,7 +2460,8 @@ describe("Dashboard — reportes de una inmobiliaria", () => {
     );
 
     const respuesta = await request(app)
-      .get(`/dashboard/${inmobiliaria.id}`);
+      .get(`/dashboard/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.operacionesPorMes).toEqual(
@@ -2366,7 +2513,8 @@ describe("Dashboard — reportes de una inmobiliaria", () => {
     );
 
     const respuesta = await request(app)
-      .get(`/dashboard/${inmobiliaria.id}`);
+      .get(`/dashboard/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.tiempoPromedioEnMercado).toBe(15);
@@ -2377,17 +2525,21 @@ describe("Dashboard — reportes de una inmobiliaria", () => {
   test("devuelve null el tiempo promedio cuando no hay operaciones", async () => {
 
     const inmobiliaria = await crearInmobiliariaDePrueba();
-    const propiedad = await crearPropiedadDePrueba(inmobiliaria);
+    const propiedad = await crearPropiedadDePrueba(inmobiliaria, {
+      estado: EstadoPropiedad.BORRADOR,
+    });
     await agregarFotoDePortada(propiedad);
 
     const publicar = await request(app)
       .patch(`/propiedades/${propiedad.id}/estado`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`)
       .send({ estado: EstadoPropiedad.PUBLICADA });
 
     expect(publicar.status).toBe(200);
 
     const respuesta = await request(app)
-      .get(`/dashboard/${inmobiliaria.id}`);
+      .get(`/dashboard/${inmobiliaria.id}`)
+      .set("Authorization", `Bearer ${await obtenerToken(inmobiliaria)}`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.operacionesPorMes).toEqual([]);
