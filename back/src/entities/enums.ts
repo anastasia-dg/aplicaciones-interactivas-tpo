@@ -46,4 +46,23 @@ export enum TipoActividad {
 
   /// Alguien dejó una nueva reseña.
   RESEÑA = "RESEÑA",
+
+  // Una publicación coincide con alertas activas.
+  ALERTAS_NUEVA_PUBLICACION = "ALERTAS_NUEVA_PUBLICACION",
+
+  // Una baja de precio coincide con alertas activas.
+  ALERTAS_BAJA_DE_PRECIO = "ALERTAS_BAJA_DE_PRECIO",
+}
+
+// Estados posibles de una alerta de búsqueda.
+export enum EstadoAlerta {
+  ACTIVA = "ACTIVA",
+  PAUSADA = "PAUSADA",
+  VENCIDA = "VENCIDA",
+}
+
+// Tipos de novedades que puede recibir un interesado.
+export enum TipoNovedad {
+  NUEVA_PUBLICACION = "NUEVA_PUBLICACION",
+  BAJA_DE_PRECIO = "BAJA_DE_PRECIO",
 }

@@ -1,5 +1,4 @@
 import { z } from "zod";
-
 // Importamos los enums para poder validar
 // que solamente se reciban valores permitidos.
 import {
@@ -7,7 +6,7 @@ import {
   TipoOperacion,
   EstadoPropiedad,
 } from "../entities/enums";
-
+import { Propiedad } from "../entities/propiedad.entity";
 
 // DTO PARA CREAR UNA PROPIEDAD
 
@@ -42,15 +41,17 @@ export const crearPropiedadSchema = z.object({
     .nativeEnum(TipoOperacion),
 
 
-  // Precio de la propiedad.
-  //
-  // La Entity utiliza decimal, pero cuando llega
-  // desde el frontend normalmente lo recibimos como número.
-  //
-  // Debe ser mayor a 0.
   precio: z
-    .number()
-    .positive("El precio debe ser mayor a 0"),
+  .number()
+  .positive("El precio debe ser mayor a 0")
+  .max(
+    999999999999.99,
+    "El precio supera el máximo permitido"
+  )
+  .refine(
+    (precio) => Number(precio.toFixed(2)) === precio,
+    "El precio puede tener hasta 2 decimales"
+  ),
 
 
   // Moneda utilizada.
@@ -295,3 +296,9 @@ export type ActualizarPropiedadDto =
 // Tipo de TypeScript generado a partir del schema
 export type CambiarEstadoPropiedadDto =
   z.infer<typeof cambiarEstadoPropiedadSchema>;
+
+// DTO de una propiedad del catalogo publico
+// Incluye informacion sobre bajas recientes de precio.
+export type PropiedadPublicaDto = Propiedad & {
+  bajoDePrecio: boolean;
+};

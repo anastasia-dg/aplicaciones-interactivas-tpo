@@ -13,7 +13,7 @@ import { vendedorRouter } from "./vendedor.routes";
 import { registroRouter } from "./registro.routes";
 import { loginRouter } from "./login.routes";
 import { dashboardRouter } from "./dashboard.routes";
-
+import { alertaRouter } from "./alerta.routes";
 
 // Crea un router.
 //
@@ -124,4 +124,10 @@ router.use(
 router.use(
   "/dashboard", 
   dashboardRouter
+);
+
+// ALERTAS DE BUSQUEDA
+router.use(
+  "/alertas",
+  alertaRouter
 );

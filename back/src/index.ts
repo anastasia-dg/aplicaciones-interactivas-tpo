@@ -21,8 +21,11 @@ import cors from "cors";
 //
 // Ese router contiene las rutas de nuestra API.
 import { router } from "./routes";
-
 import { AppDataSource } from "./config/data-source";
+import { novedadService } from "./services/novedad-service";
+import { alertaRepository } from "./repositories/alerta.repository";
+import swaggerUi from "swagger-ui-express";
+import { swaggerDocument } from "./config/swagger";
 
 
 // Crea la aplicación de Express.
@@ -60,31 +63,115 @@ app.use(cors());
 // gracias a express.json() el backend puede leer esos datos.
 app.use(express.json());
 
+// DOCUMENTACION DE LA API CON SWAGGER
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerDocument)
+);
 
 // Le dice a la aplicación que use las rutas
 // que fueron creadas en src/routes/index.ts.
 app.use(router);
 
 
-// Si estamos ejecutando tests, NO levantamos el servidor
-// Los tests necesitan importar "app" sin ocupar un puerto
+
+// Si estamos ejecutando tests,
+// no levantamos el servidor.
 if (process.env.NODE_ENV !== "test") {
 
-  // Primero inicializamos la conexión con PostgreSQL
   AppDataSource.initialize()
+
     .then(() => {
+
       console.log("Data source initialized");
 
-      // Una vez conectada la base de datos,
-      // levantamos el servidor de Express
+
+      //Controlamos que no se ejecuten
+      //dos comprobaciones automaticas al mismo tiempo.
+
+      let procesandoPendientes = false;
+
+
+      //comprobar vencimientos
+      // y procesar eventos pendientes.
+
+      const procesarAlertas = async (): Promise<void> => {
+
+        // Si ya se esta ejecutando,
+        // no iniciamos otra comprobacion.
+        if (procesandoPendientes) {
+          return;
+        }
+
+
+        procesandoPendientes = true;
+
+
+        try {
+
+          // Vencemos las alertas que llevan
+          // 90 dias sin ser consultadas.
+          await alertaRepository.vencerAlertas();
+
+          // Reintentamos los eventos pendientes.
+          await novedadService.procesarPendientes();
+
+        } catch (error) {
+
+          console.error(
+            "Error al procesar las alertas:",
+            error
+          );
+
+        } finally {
+
+          // Se ejecuta tanto si funciono
+          // como si ocurrio un error.
+          procesandoPendientes = false;
+        }
+      };
+
+
+      // Ejecutamos una comprobacion
+      // al iniciar el backend.
+      void procesarAlertas();
+
+
+      // Volvemos a comprobar cada 30 segundos.
+      setInterval(
+
+        () => {
+          void procesarAlertas();
+        },
+
+        30000
+
+      );
+
+
+      // Levantamos el servidor Express.
       app.listen(port, () => {
-        console.log(`API running on http://localhost:${port}`);
+
+        console.log(
+          `API running on http://localhost:${port}`
+        );
+
       });
+
     })
+
     .catch((error: unknown) => {
-      console.error("Error initializing data source", error);
+
+      console.error(
+        "Error initializing data source",
+        error
+      );
+
       process.exit(1);
+
     });
 }
+
 
 export { app };

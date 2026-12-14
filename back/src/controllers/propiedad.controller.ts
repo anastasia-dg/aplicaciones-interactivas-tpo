@@ -522,6 +522,128 @@ class PropiedadController {
       });
     }
   }
+
+  // CONSULTAR EL HISTORIAL DE PRECIOS
+
+  async buscarHistorialPrecios(
+    request: Request,
+    response: Response
+  ) {
+
+    try {
+
+      // Obtenemos el ID desde la URL.
+      const id = Number(request.params.id);
+
+      // Validamos que el ID sea correcto.
+      if (!Number.isInteger(id) || id <= 0) {
+
+        return response.status(400).json({
+          mensaje: "El ID de la propiedad no es válido",
+        });
+      }
+
+      // Buscamos el historial desde el Service.
+      const historial =
+        await propiedadService.buscarHistorialPrecios(id);
+
+      // Devolvemos los cambios de precio.
+      return response.status(200).json(historial);
+
+    } catch (error) {
+
+      // Si no existe o no esta publicada.
+      if (
+        error instanceof Error &&
+        error.message === "Propiedad no encontrada"
+      ) {
+
+        return response.status(404).json({
+          mensaje: error.message,
+        });
+      }
+
+      console.error(error);
+
+      return response.status(500).json({
+        mensaje: "Error al consultar el historial de precios",
+      });
+    }
+  }
+
+  // CONTAR ALERTAS COINCIDENTES
+  async contarAlertasCoincidentes(
+    request: Request,
+    response: Response
+  ) {
+
+    try {
+
+      // Obtenemos el ID de la propiedad desde la URL.
+      const id = Number(request.params.id);
+
+      // Validamos que el ID sea correcto.
+      if (!Number.isInteger(id) || id <= 0) {
+
+        return response.status(400).json({
+          mensaje: "El ID de la propiedad no es válido",
+        });
+      }
+
+      // Obtenemos el vendedor autenticado.
+      const vendedorId = request.vendedorId;
+
+      // Comprobamos que exista un vendedor autenticado.
+      if (!vendedorId) {
+
+        return response.status(401).json({
+          mensaje: "No autorizado",
+        });
+      }
+
+      // Consultamos la cantidad de alertas coincidentes.
+      const resultado =
+        await propiedadService.contarAlertasCoincidentes(
+          id,
+          vendedorId
+        );
+
+      return response.status(200).json(resultado);
+
+    } catch (error) {
+
+      // Si la propiedad no existe.
+      if (
+        error instanceof Error &&
+        error.message === "Propiedad no encontrada"
+      ) {
+
+        return response.status(404).json({
+          mensaje: error.message,
+        });
+      }
+
+      // Si la propiedad pertenece a otro vendedor.
+      if (
+        error instanceof Error &&
+        error.message ===
+          "No tenés permiso para modificar esta propiedad"
+      ) {
+
+        return response.status(403).json({
+          mensaje: "No tenés permiso para consultar esta propiedad",
+        });
+      }
+
+      console.error(error);
+
+      return response.status(500).json({
+        mensaje: "Error al contar las alertas coincidentes",
+      });
+    }
+  }
+
+
 }
 
 // Creamos una sola instancia para usarla desde las rutas.

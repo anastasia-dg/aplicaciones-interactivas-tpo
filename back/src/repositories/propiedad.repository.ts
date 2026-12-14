@@ -1,9 +1,9 @@
-// Repository es el tipo que nos da TypeORM para trabajar con una entidad
 import { AppDataSource } from "../config/data-source";
 import { Propiedad } from "../entities/propiedad.entity";
 import {In, Repository,FindOptionsWhere,ILike,Between,MoreThanOrEqual,LessThanOrEqual, Raw,} from "typeorm";
 import { ListarPropiedadesDto } from "../dtos/propiedad-dto";
 import { EstadoPropiedad } from "../entities/enums";
+import { EntityManager } from "typeorm";
 
 class PropiedadRepository {
 
@@ -216,28 +216,6 @@ class PropiedadRepository {
     return { propiedades, total };
   }
 
-
-  // Busca UNA propiedad según su ID.
-  //
-  // Puede devolver:
-  // - una Propiedad si la encuentra
-  // - null si no existe
-  buscarPorId(id: number): Promise<Propiedad | null> {
-    return this.repository.findOne({ //this.repository es el acceso a la tabla Propiedad en la base de datos
-      where: { id },
-
-      // Además de la propiedad, trae estos datos relacionados.
-      relations: [
-        "fotos",
-        "comentarios",
-        "inmobiliaria",
-        "solicitudesVisita",
-      ],
-    });
-  }
-
-  
-  
   // Busca una propiedad que pueda mostrarse públicamente.
   buscarPublicadaPorId(id: number): Promise<Propiedad | null> {
 
@@ -270,6 +248,66 @@ class PropiedadRepository {
   }
 
 
+  // Busca UNA propiedad según su ID.
+  //
+  // Puede devolver:
+  // - una Propiedad si la encuentra
+  // - null si no existe
+  buscarPorId(id: number): Promise<Propiedad | null> {
+    return this.repository.findOne({ //this.repository es el acceso a la tabla Propiedad en la base de datos
+      where: { id },
+
+      // Además de la propiedad, trae estos datos relacionados.
+      relations: [
+        "fotos",
+        "comentarios",
+        "inmobiliaria",
+        "solicitudesVisita",
+      ],
+    });
+  }
+
+  // BUSCAR UNA PROPIEDAD CON BLOQUEO
+  async buscarPorIdConBloqueo(
+    id: number,
+    manager: EntityManager
+  ): Promise<Propiedad | null> {
+
+    // Buscamos y bloqueamos la propiedad.
+    const propiedad = await manager
+      .getRepository(Propiedad)
+      .findOne({
+
+        where: { id },
+
+        lock: {
+          mode: "pessimistic_write",
+        },
+
+      });
+
+    // Si no existe, devolvemos null.
+    if (!propiedad) {
+      return null;
+    }
+
+    // Recuperamos la propiedad con sus relaciones
+    // mientras mantenemos el bloqueo.
+    return manager
+      .getRepository(Propiedad)
+      .findOne({
+
+        where: { id },
+
+        relations: [
+          "inmobiliaria",
+          "fotos",
+          "comentarios",
+          "solicitudesVisita",
+        ],
+
+      });
+  }
 
 
   // Recibe los datos de una nueva propiedad.
@@ -286,11 +324,16 @@ class PropiedadRepository {
   }
 
 
-  // Guarda los cambios realizados sobre una propiedad existente.
-  actualizar(propiedad: Propiedad): Promise<Propiedad> {
-    return this.repository.save(propiedad);
-  }
+  // Guarda los cambios de una propiedad
+  actualizar(
+    propiedad: Propiedad,
+    manager: EntityManager = AppDataSource.manager
+  ): Promise<Propiedad> {
 
+    return manager
+      .getRepository(Propiedad)
+      .save(propiedad);
+  }
 
   // Elimina una propiedad de la base de datos según su ID.
   eliminar(id: number) {

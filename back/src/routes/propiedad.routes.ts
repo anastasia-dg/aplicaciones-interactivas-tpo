@@ -33,6 +33,22 @@ propiedadRouter.get(
   propiedadController.buscarMiPropiedadPorId
 );
 
+// GET /propiedades/:id/historial-precios
+// Cualquier interesado puede consultar el historial
+// de una propiedad publicada.
+propiedadRouter.get(
+  "/:id/historial-precios",
+  propiedadController.buscarHistorialPrecios
+);
+
+// GET /propiedades/:id/alertas-coincidentes
+// Solo el vendedor dueño de la propiedad
+// puede consultar la cantidad de alertas
+propiedadRouter.get(
+  "/:id/alertas-coincidentes",
+  verificarToken,
+  propiedadController.contarAlertasCoincidentes
+);
 
 // GET /propiedades/:id
 propiedadRouter.get(
