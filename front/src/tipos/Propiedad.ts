@@ -35,6 +35,8 @@ export type Propiedad = {
   dormitorios: number | null;
   superficieTotalM2: number | string | null;
   fotos: FotoPropiedad[]; // Lista de fotos
+  // Indica si tuvo una baja de precio en los últimos 30 días.
+  bajoDePrecio?: boolean;
 };
 
 // Respuesta del backend al listar propiedades.

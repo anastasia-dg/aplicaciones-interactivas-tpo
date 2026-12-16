@@ -1,0 +1,18 @@
+/* Información sobre las alertas que coinciden */
+.alertas-coincidentes {
+  background-color: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.alertas-coincidentes p {
+  margin: 0;
+}
+
+.error-alertas-coincidentes {
+  color: #dc2626;
+}

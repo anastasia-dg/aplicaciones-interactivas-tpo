@@ -56,6 +56,7 @@ export default function Encabezado() {
         {/* Enlaces públicos */}
         <Link to="/">Inicio</Link>
         <Link to="/inmobiliarias">Inmobiliarias</Link>
+        <Link to="/alertas">Mis alertas</Link>
 
         {/* Mostramos distintas opciones según la sesión */}
         {token ? (

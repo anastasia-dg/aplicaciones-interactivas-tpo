@@ -9,6 +9,7 @@ import "../estilos/MisPropiedades.css";
 import Cargando from "../componentes/Cargando";
 import MensajeError from "../componentes/MensajeError";
 import EstadoVacio from "../componentes/EstadoVacio";
+import AlertasCoincidentes from "../componentes/AlertasCoincidentes";
 
 export default function MisPropiedades() {
 
@@ -116,6 +117,12 @@ export default function MisPropiedades() {
                 </p>
 
                 <p>Estado: {propiedad.estado}</p>
+
+                {/* Mostramos cuántas alertas coinciden con la propiedad. */}
+                <AlertasCoincidentes
+                  propiedadId={propiedad.id}
+                  estado={propiedad.estado}
+                />
 
                 
             {/* Acciones disponibles para cada propiedad */}

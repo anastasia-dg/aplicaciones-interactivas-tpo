@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {useSearchParams} from "react-router-dom";
 import "../estilos/Inicio.css";
 import { usePropiedades } from "../hooks/usePropiedades";
@@ -7,6 +8,8 @@ import FiltrosPropiedades from "../componentes/FiltrosPropiedades";
 import Cargando from "../componentes/Cargando";
 import MensajeError from "../componentes/MensajeError";
 import EstadoVacio from "../componentes/EstadoVacio";
+import GuardarBusqueda from "../componentes/GuardarBusqueda";
+import type { CriteriosAlerta } from "../tipos/Alerta";
 
 export default function Inicio() {
 
@@ -15,6 +18,12 @@ export default function Inicio() {
 
   // Obtenemos los filtros directamente desde la URL
   const filtros = searchParams.toString();
+  
+  // Guardamos los criterios que se van a utilizar en la alerta.
+  const [criteriosAlerta, setCriteriosAlerta] =
+    useState<CriteriosAlerta | null>(null);
+
+  const [errorAlerta, setErrorAlerta] = useState("");
 
   // Recuperamos la página actual
   const pagina = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -50,6 +59,97 @@ export default function Inicio() {
     setSearchParams(parametros);
   }
 
+   // Actualizamos los filtros y limpiamos el error de la alerta.
+  function actualizarFiltros(parametros: URLSearchParams) {
+    setErrorAlerta("");
+    setSearchParams(parametros);
+  }
+
+  // Preparamos los criterios de la búsqueda actual
+  function guardarBusqueda() {
+
+    setErrorAlerta("");
+
+    // Recuperamos los filtros aplicados por el interesado.
+    const operacion = searchParams.get("operacion");
+    const tipo = searchParams.get("tipo");
+    const moneda = searchParams.get("moneda");
+    const zona = searchParams.get("zona");
+    const precioMin = searchParams.get("precioMin");
+    const precioMax = searchParams.get("precioMax");
+    const ambientesMin = searchParams.get("ambientesMin");
+    const amenities =
+      searchParams.get("amenities")?.split(",").filter(Boolean) ?? [];
+
+    // La operación es obligatoria para crear una alerta
+    if (operacion !== "VENTA" && operacion !== "ALQUILER") {
+
+      setErrorAlerta(
+        "Seleccioná una operación y realizá la búsqueda antes de guardarla."
+      );
+
+      return;
+    }
+
+    // Comprobamos que exista al menos otro criterio
+    if (
+      !tipo &&
+      !moneda &&
+      !zona &&
+      !precioMin &&
+      !precioMax &&
+      !ambientesMin &&
+      amenities.length === 0
+    ) {
+
+      setErrorAlerta(
+        "Seleccioná al menos un criterio además de la operación."
+      );
+
+      return;
+    }
+
+    // Si hay un precio, debemos seleccionar una moneda
+    if (
+      (precioMin || precioMax) &&
+      moneda !== "USD" &&
+      moneda !== "ARS"
+    ) {
+
+      setErrorAlerta(
+        "Seleccioná una moneda para guardar una búsqueda con precios."
+      );
+
+      return;
+    }
+
+    // Preparamos solamente los criterios admitidos por el backend
+    const criterios: CriteriosAlerta = {
+      operacion,
+    };
+
+    if (tipo) criterios.tipo = tipo;
+    if (moneda) criterios.moneda = moneda;
+
+    // Las alertas permiten guardar varias zonas
+    // El buscador actual utiliza una sola zona
+    if (zona) criterios.zonas = [zona];
+
+    if (precioMin) criterios.precioMin = Number(precioMin);
+    if (precioMax) criterios.precioMax = Number(precioMax);
+
+    if (ambientesMin) {
+      criterios.ambientesMin = Number(ambientesMin);
+    }
+
+    if (amenities.length > 0) {
+      criterios.amenities = amenities;
+    }
+
+    // Guardamos los criterios para abrir el modal.
+    setCriteriosAlerta(criterios);
+  }
+
 
   return (
     <main className="inicio">
@@ -63,6 +163,27 @@ export default function Inicio() {
         cantidadPorPagina={cantidadPorPagina}
         actualizarFiltros={setSearchParams}
       />
+
+       {/* Permite guardar los filtros de la búsqueda actual. */}
+      <button
+        type="button"
+        className="boton-guardar-busqueda"
+        onClick={guardarBusqueda}
+      >
+        Guardar esta búsqueda
+      </button>
+
+      {errorAlerta && (
+        <p className="error-filtros">{errorAlerta}</p>
+      )}
+
+      {/* Abrimos el modal cuando tenemos los criterios. */}
+      {criteriosAlerta && (
+        <GuardarBusqueda
+          criterios={criteriosAlerta}
+          cerrar={() => setCriteriosAlerta(null)}
+        />
+      )}
 
       {/* Mensajes de carga y error */}
       {cargando && <Cargando mensaje="Cargando propiedades..." />}

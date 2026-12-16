@@ -1,0 +1,167 @@
+/* Fondo que aparece detrás del modal. */
+.fondo-guardar-busqueda {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  z-index: 1000;
+}
+
+/* Contenedor del modal. */
+.modal-guardar-busqueda {
+  background-color: white;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Título y botón para cerrar. */
+.encabezado-guardar-busqueda {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.encabezado-guardar-busqueda h2 {
+  margin: 0;
+}
+
+.cerrar-guardar-busqueda {
+  background: none;
+  border: none;
+  color: #555;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.modal-guardar-busqueda p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Resumen de los criterios seleccionados. */
+.resumen-alerta {
+  background-color: #f3f4f6;
+  padding: 15px;
+  border-radius: 8px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+
+.resumen-alerta h3 {
+  font-size: 16px;
+  margin-top: 0;
+}
+
+.resumen-alerta p {
+  margin: 6px 0;
+}
+
+.cantidad-coincidencias {
+  color: #15803d;
+  font-weight: bold;
+  padding-top: 10px;
+}
+
+/* Formulario del interesado. */
+.formulario-alerta,
+.confirmacion-alerta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formulario-alerta label,
+.confirmacion-alerta label {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.formulario-alerta input,
+.confirmacion-alerta input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* Botones del modal. */
+.botones-alerta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.botones-alerta button,
+.confirmacion-alerta button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  background-color: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+.botones-alerta .boton-cancelar-alerta,
+.confirmacion-alerta .boton-cancelar-alerta {
+  background-color: #e5e7eb;
+  color: #333;
+}
+
+.modal-guardar-busqueda button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Botón que aparece debajo de los filtros. */
+.boton-guardar-busqueda {
+  margin-top: 15px;
+  padding: 12px 20px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background-color: white;
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.boton-guardar-busqueda:hover {
+  background-color: #eff6ff;
+}
+
+/* Adaptación a celulares. */
+@media (max-width: 600px) {
+
+  .fondo-guardar-busqueda {
+    padding: 15px;
+  }
+
+  .modal-guardar-busqueda {
+    padding: 20px;
+  }
+
+  .botones-alerta {
+    flex-direction: column;
+  }
+
+  .boton-guardar-busqueda {
+    width: 100%;
+  }
+}

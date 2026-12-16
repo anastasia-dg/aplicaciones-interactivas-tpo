@@ -1,0 +1,68 @@
+/* Contenedor del historial de precios */
+.historial-precios {
+  margin-top: 30px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background-color: white;
+}
+
+.historial-precios h2 {
+  margin-top: 0;
+}
+
+/* Permite desplazar la tabla en pantallas pequeñas */
+.contenedor-tabla-historial {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* Tabla de cambios de precio */
+.tabla-historial {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.tabla-historial th,
+.tabla-historial td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+  white-space: nowrap;
+}
+
+.tabla-historial th {
+  background-color: #f3f4f6;
+  font-size: 14px;
+}
+
+.tabla-historial td {
+  font-size: 14px;
+}
+
+/* Destacamos las bajas de precio */
+.cambio-baja {
+  color: #15803d;
+  font-weight: bold;
+}
+
+/* Destacamos los aumentos de precio */
+.cambio-aumento {
+  color: #dc2626;
+  font-weight: bold;
+}
+
+/* Adaptación a celulares */
+@media (max-width: 600px) {
+
+  .historial-precios {
+    padding: 15px;
+  }
+
+  .tabla-historial th,
+  .tabla-historial td {
+    padding: 10px;
+    font-size: 13px;
+  }
+}

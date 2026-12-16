@@ -1,0 +1,43 @@
+/* Ampliamos el modal para mostrar todos los criterios. */
+.modal-editar-alerta {
+  max-width: 750px;
+}
+
+/* Formulario de edición */
+.formulario-editar-alerta {
+  margin-top: 25px;
+}
+
+.formulario-editar-alerta fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+/* Mostramos los campos en dos columnas. */
+.formulario-editar-alerta .campos-filtros {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.formulario-editar-alerta small {
+  color: #777;
+  font-size: 12px;
+}
+
+.formulario-editar-alerta .botones-alerta {
+  margin-top: 25px;
+  flex-wrap: wrap;
+}
+
+/* Adaptación a celulares */
+@media (max-width: 600px) {
+
+  .formulario-editar-alerta .campos-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .formulario-editar-alerta .botones-alerta {
+    flex-direction: column;
+  }
+}

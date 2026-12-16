@@ -34,6 +34,13 @@ export default function TarjetaPropiedad({ propiedad }: Props) {
 
         <p className="operacion">{propiedad.operacion}</p>
 
+         {/* Mostramos la etiqueta si tuvo una baja reciente. */}
+        {propiedad.bajoDePrecio && (
+          <span className="etiqueta-baja-precio">
+            Bajó de precio
+          </span>
+        )}
+
         <h2>{propiedad.titulo}</h2>
 
         <p className="precio">

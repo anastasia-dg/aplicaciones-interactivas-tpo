@@ -20,6 +20,7 @@ import PerfilInmobiliaria from "./paginas/PerfilInmobiliaria";
 import Inmobiliarias from "./paginas/Inmobiliarias";
 import RutaProtegida from "./componentes/RutaProtegida";
 import { AuthProvider } from "./contexto/AuthContext";
+import SeguimientoAlerta from "./paginas/SeguimientoAlerta";
 
 // Componente temporal para mostrar el nombre de cada pantalla.
 function Pagina({ titulo }: { titulo: string }) {
@@ -39,6 +40,15 @@ export default function App() {
                     <Route
                         path="/propiedades/:id"
                         element={<DetallePropiedad />}
+                    />
+                    {/* Seguimiento público de alertas */}
+                    <Route
+                        path="/alertas"
+                        element={<SeguimientoAlerta />}
+                    />
+                    <Route
+                        path="/alertas/:codigo"
+                        element={<SeguimientoAlerta />}
                     />
                     {/* Listado público de todas las inmobiliarias */}
                     <Route path="/inmobiliarias" element={<Inmobiliarias />} />

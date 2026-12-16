@@ -9,6 +9,7 @@ import type { Propiedad} from "../tipos/Propiedad";
 import "../estilos/DetallePropiedad.css";
 import ComentariosPropiedad from "../componentes/ComentariosPropiedad";
 import SolicitudVisita from "../componentes/SolicitudVisita";
+import HistorialPrecios from "../componentes/HistorialPrecios";
 
 export default function DetallePropiedad() {
   // Si la URL es /propiedades/7, id vale "7".
@@ -166,6 +167,8 @@ export default function DetallePropiedad() {
             {/* Descripción completa de la publicación. */}
             <h2>Descripción</h2>
             <p>{propiedad.descripcion}</p>
+            {/* Mostramos el historial de precios de la propiedad. */}
+            <HistorialPrecios propiedadId={propiedad.id} />
 
             {/* Información de la inmobiliaria que publicó la propiedad. */}
             <section className="datos-inmobiliaria">

@@ -231,3 +231,13 @@
   margin-top: 20px;
 }
 
+/* Etiqueta de propiedades con una baja reciente de precio */
+.etiqueta-baja-precio {
+  display: inline-block;
+  background-color: #dcfce7;
+  color: #15803d;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
