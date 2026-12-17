@@ -9,7 +9,6 @@ import {
   eliminarAlerta,
 } from "../servicios/alertas";
 import Cargando from "../componentes/Cargando";
-import MensajeError from "../componentes/MensajeError";
 import EstadoVacio from "../componentes/EstadoVacio";
 import Paginacion from "../componentes/Paginacion";
 import "../estilos/SeguimientoAlerta.css";
@@ -17,6 +16,7 @@ import EditarAlerta from "../componentes/EditarAlerta";
 import "../estilos/GuardarBusqueda.css";
 import "../estilos/Inicio.css";
 import "../estilos/EditarAlerta.css";
+import Toast from "../componentes/Toast";
 
 export default function SeguimientoAlerta() {
 
@@ -335,7 +335,7 @@ export default function SeguimientoAlerta() {
       {/* Mensajes de carga, error y confirmación. */}
       {cargando && <Cargando mensaje="Cargando alerta..." />}
 
-      {error && <MensajeError mensaje={error} />}
+      <Toast mensaje={error} />
 
       {mensaje && (
         <p className="mensaje-alerta-exito">{mensaje}</p>
@@ -522,9 +522,9 @@ export default function SeguimientoAlerta() {
               <article
                 key={novedad.id}
                 className={
-                  novedad.vista
-                    ? "tarjeta-novedad"
-                    : "tarjeta-novedad sin-ver"
+                `tarjeta-novedad
+                ${!novedad.vista ? "sin-ver" : ""}
+                ${!novedad.disponible ? "no-disponible" : ""}`
                 }
               >
 
@@ -556,7 +556,15 @@ export default function SeguimientoAlerta() {
                           novedad.historialPrecio.precioNuevo
                         ).toLocaleString("es-AR")}
                       </p>
-
+                      {/* Calculamos el porcentaje que disminuyó el precio. */}
+                        <p className="porcentaje-baja">
+                        Bajó un {
+                            (
+                            (1 - Number(novedad.historialPrecio.precioNuevo) /
+                            Number(novedad.historialPrecio.precioAnterior)) * 100
+                            ).toFixed(0)
+                        }%
+                        </p>
                     </div>
 
                   )}

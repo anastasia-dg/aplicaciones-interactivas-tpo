@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import type { SubmitEvent } from "react";
 import type { CriteriosAlerta } from "../tipos/Alerta";
 import { previsualizarAlerta, crearAlerta } from "../servicios/alertas";
-import MensajeError from "./MensajeError";
 import Cargando from "./Cargando";
 import "../estilos/GuardarBusqueda.css";
+import { Link } from "react-router-dom";
+import Toast from "./Toast";
 
 // Datos que recibe el componente
 type Props = {
@@ -202,6 +203,14 @@ export default function GuardarBusqueda({
             >
               Copiar código
             </button>
+            {/* Permite acceder directamente a la alerta creada. */}
+            <Link
+            to={`/alertas/${codigo}`}
+            onClick={cerrar}
+            className="enlace-consultar-alerta"
+            >
+            Consultar mi alerta
+            </Link>
 
             {mensajeCopiado && <p>{mensajeCopiado}</p>}
 
@@ -271,7 +280,7 @@ export default function GuardarBusqueda({
                 <Cargando mensaje="Buscando coincidencias..." />
               )}
 
-              {error && <MensajeError mensaje={error} />}
+              <Toast mensaje={error} />
 
               {cantidad !== null && (
                 <p className="cantidad-coincidencias">
@@ -312,8 +321,8 @@ export default function GuardarBusqueda({
               />
 
               {errorFormulario && (
-                <MensajeError mensaje={errorFormulario} />
-              )}
+                <Toast mensaje={errorFormulario} />
+                )}
 
               <div className="botones-alerta">
 

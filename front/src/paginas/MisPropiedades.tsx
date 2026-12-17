@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Link } from "react-router";
 import { useFetch } from "../hooks/useFetch";
 import {
@@ -10,13 +10,32 @@ import Cargando from "../componentes/Cargando";
 import MensajeError from "../componentes/MensajeError";
 import EstadoVacio from "../componentes/EstadoVacio";
 import AlertasCoincidentes from "../componentes/AlertasCoincidentes";
+import Paginacion from "../componentes/Paginacion";
 
 export default function MisPropiedades() {
 
-    // Utilizamos nuestro hook para obtener las propiedades del vendedor.
-    const { datos, cargando, error, recargar } =
-      useFetch(listarMisPropiedades);
+    // Guardamos la página actual.
+    const [pagina, setPagina] = useState(1);
 
+    // Cantidad de propiedades por página.
+    const cantidadPorPagina = 10;
+
+    // Preparamos los parámetros para consultar las propiedades.
+    const obtenerPropiedades = useCallback(() => {
+
+      const parametros = new URLSearchParams({
+        page: String(pagina),
+        limit: String(cantidadPorPagina),
+      });
+
+      return listarMisPropiedades(parametros);
+
+    }, [pagina]);
+
+    // Obtenemos las propiedades de la página seleccionada.
+    const { datos, cargando, error, recargar } =
+      useFetch(obtenerPropiedades);
+      
     // Obtenemos las propiedades de la respuesta.
     // Si todavía no llegaron los datos, utilizamos un array vacío.
     const propiedades = datos?.propiedades ?? [];
@@ -47,8 +66,13 @@ export default function MisPropiedades() {
         // Llamamos al servicio para eliminar la propiedad
         await eliminarPropiedad(id);
 
-        // Utilizamos el hook para actualizar el listado.
-        recargar();
+        // Si eliminamos la última propiedad de la página,
+        // volvemos a la página anterior.
+        if (propiedades.length === 1 && pagina > 1) {
+          setPagina(anterior => anterior - 1);
+        } else {
+          recargar();
+        }
 
       } catch (err) {
 
@@ -156,6 +180,14 @@ export default function MisPropiedades() {
           );
         })}
       </div>
+      {/* Permite navegar entre las páginas de propiedades. */}
+      {datos && datos.paginacion.totalPaginas > 1 && (
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={datos.paginacion.totalPaginas}
+          cambiarPagina={setPagina}
+        />
+      )}
 
     </main>
   );

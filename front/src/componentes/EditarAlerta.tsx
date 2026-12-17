@@ -3,8 +3,8 @@ import type { SubmitEvent } from "react";
 import type { Alerta, CriteriosAlerta } from "../tipos/Alerta";
 import { OPCIONES_AMENITIES } from "../tipos/amenities";
 import { editarAlerta, previsualizarAlerta } from "../servicios/alertas";
-import MensajeError from "./MensajeError";
 import "../estilos/EditarAlerta.css";
+import Toast from "./Toast";
 
 // Datos que recibe el componente.
 type Props = {
@@ -381,7 +381,7 @@ export default function EditarAlerta({
 
           </fieldset>
 
-          {error && <MensajeError mensaje={error} />}
+          <Toast mensaje={error} />
 
           {cantidad !== null && (
             <p className="cantidad-coincidencias">

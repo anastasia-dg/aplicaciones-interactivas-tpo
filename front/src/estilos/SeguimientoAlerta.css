@@ -253,3 +253,16 @@
     width: 100%;
   }
 }
+.porcentaje-baja {
+  background-color: #dcfce7;
+  color: #15803d;
+  font-weight: bold;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+/* Atenuamos las propiedades que ya no están disponibles. */
+.tarjeta-novedad.no-disponible {
+  opacity: 0.6;
+  background-color: #f3f4f6;
+  border-color: #ddd;
+}

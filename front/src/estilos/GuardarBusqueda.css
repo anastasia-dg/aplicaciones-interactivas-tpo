@@ -165,3 +165,15 @@
     width: 100%;
   }
 }
+.enlace-consultar-alerta {
+  display: block;
+  text-align: center;
+  color: #2563eb;
+  font-weight: bold;
+  text-decoration: none;
+  margin: 15px 0;
+}
+
+.enlace-consultar-alerta:hover {
+  text-decoration: underline;
+}
