@@ -167,8 +167,10 @@ export default function DetallePropiedad() {
             {/* Descripción completa de la publicación. */}
             <h2>Descripción</h2>
             <p>{propiedad.descripcion}</p>
-            {/* Mostramos el historial de precios de la propiedad. */}
+            {/* Mostramos el historial solamente si está publicada. */}
+            {propiedad.estado === "PUBLICADA" && (
             <HistorialPrecios propiedadId={propiedad.id} />
+            )}
 
             {/* Información de la inmobiliaria que publicó la propiedad. */}
             <section className="datos-inmobiliaria">

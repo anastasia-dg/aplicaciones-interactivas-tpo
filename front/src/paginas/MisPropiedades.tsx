@@ -142,11 +142,13 @@ export default function MisPropiedades() {
 
                 <p>Estado: {propiedad.estado}</p>
 
-                {/* Mostramos cuántas alertas coinciden con la propiedad. */}
-                <AlertasCoincidentes
-                  propiedadId={propiedad.id}
-                  estado={propiedad.estado}
-                />
+                {/* Mostramos la demanda de las propiedades publicadas. */}
+                {propiedad.estado === "PUBLICADA" && (
+                  <AlertasCoincidentes
+                    propiedadId={propiedad.id}
+                    estado={propiedad.estado}
+                  />
+                )}
 
                 
             {/* Acciones disponibles para cada propiedad */}

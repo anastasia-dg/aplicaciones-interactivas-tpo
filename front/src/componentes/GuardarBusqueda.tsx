@@ -6,6 +6,7 @@ import Cargando from "./Cargando";
 import "../estilos/GuardarBusqueda.css";
 import { Link } from "react-router-dom";
 import Toast from "./Toast";
+import CriteriosChips from "./CriteriosChips";
 
 // Datos que recibe el componente
 type Props = {
@@ -238,43 +239,7 @@ export default function GuardarBusqueda({
 
               <h3>Criterios de búsqueda</h3>
 
-              <p>Operación: {criterios.operacion}</p>
-
-              {criterios.tipo && (
-                <p>Tipo: {criterios.tipo}</p>
-              )}
-
-              {criterios.moneda && (
-                <p>Moneda: {criterios.moneda}</p>
-              )}
-
-              {criterios.zonas &&
-                criterios.zonas.length > 0 && (
-                  <p>Zonas: {criterios.zonas.join(", ")}</p>
-                )}
-
-              {criterios.precioMin !== undefined && (
-                <p>
-                  Precio mínimo: {criterios.precioMin.toLocaleString("es-AR")}
-                </p>
-              )}
-
-              {criterios.precioMax !== undefined && (
-                <p>
-                  Precio máximo: {criterios.precioMax.toLocaleString("es-AR")}
-                </p>
-              )}
-
-              {criterios.ambientesMin !== undefined && (
-                <p>Ambientes mínimos: {criterios.ambientesMin}</p>
-              )}
-
-              {criterios.amenities &&
-                criterios.amenities.length > 0 && (
-                  <p>
-                    Características: {criterios.amenities.join(", ")}
-                  </p>
-                )}
+              <CriteriosChips criterios={criterios} />
 
               {cargando && (
                 <Cargando mensaje="Buscando coincidencias..." />

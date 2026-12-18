@@ -17,6 +17,7 @@ import "../estilos/GuardarBusqueda.css";
 import "../estilos/Inicio.css";
 import "../estilos/EditarAlerta.css";
 import Toast from "../componentes/Toast";
+import CriteriosChips from "../componentes/CriteriosChips";
 
 export default function SeguimientoAlerta() {
 
@@ -368,52 +369,7 @@ export default function SeguimientoAlerta() {
 
             <h3>Criterios de búsqueda</h3>
 
-            <div className="criterios-seguimiento">
-
-              <p>Operación: {alerta.criterios.operacion}</p>
-
-              {alerta.criterios.tipo && (
-                <p>Tipo: {alerta.criterios.tipo}</p>
-              )}
-
-              {alerta.criterios.moneda && (
-                <p>Moneda: {alerta.criterios.moneda}</p>
-              )}
-
-              {alerta.criterios.precioMin !== undefined && (
-                <p>
-                  Precio mínimo:{" "}
-                  {alerta.criterios.precioMin.toLocaleString("es-AR")}
-                </p>
-              )}
-
-              {alerta.criterios.precioMax !== undefined && (
-                <p>
-                  Precio máximo:{" "}
-                  {alerta.criterios.precioMax.toLocaleString("es-AR")}
-                </p>
-              )}
-
-              {alerta.criterios.zonas &&
-                alerta.criterios.zonas.length > 0 && (
-                  <p>Zonas: {alerta.criterios.zonas.join(", ")}</p>
-                )}
-
-              {alerta.criterios.ambientesMin !== undefined && (
-                <p>
-                  Ambientes mínimos: {alerta.criterios.ambientesMin}
-                </p>
-              )}
-
-              {alerta.criterios.amenities &&
-                alerta.criterios.amenities.length > 0 && (
-                  <p>
-                    Características:{" "}
-                    {alerta.criterios.amenities.join(", ")}
-                  </p>
-                )}
-
-            </div>
+            <CriteriosChips criterios={alerta.criterios} />
 
             {/* Explicamos por qué una alerta está vencida. */}
             {alerta.estado === "VENCIDA" && (

@@ -3,7 +3,6 @@ import type { HistorialPrecio } from "../tipos/Alerta";
 import { buscarHistorialPrecios } from "../servicios/propiedades";
 import Cargando from "./Cargando";
 import MensajeError from "./MensajeError";
-import EstadoVacio from "./EstadoVacio";
 import "../estilos/HistorialPrecios.css";
 
 // Datos que recibe el componente.
@@ -85,6 +84,11 @@ export default function HistorialPrecios({ propiedadId }: Props) {
     return "Sin variación";
   }
 
+  // Si no tiene cambios de precio, no mostramos la sección.
+    if (!cargando && !error && historial.length === 0) {
+    return null;
+    }
+
 
   return (
     <section className="historial-precios">
@@ -98,12 +102,6 @@ export default function HistorialPrecios({ propiedadId }: Props) {
       )}
 
       {error && <MensajeError mensaje={error} />}
-
-      {!cargando && !error && historial.length === 0 && (
-        <EstadoVacio
-          mensaje="Esta propiedad todavía no tiene cambios de precio registrados."
-        />
-      )}
 
       {!cargando && !error && historial.length > 0 && (
 

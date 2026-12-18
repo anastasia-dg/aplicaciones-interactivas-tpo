@@ -24,7 +24,7 @@ export default function Toast({ mensaje }: Props) {
 
   }, [mensaje]);
 
-  if (!visible) return null;
+  if (!visible || !mensaje) return null;
 
   return (
     <div className="toast-error" role="alert">

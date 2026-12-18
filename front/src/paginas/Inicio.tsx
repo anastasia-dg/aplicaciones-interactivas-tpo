@@ -123,6 +123,27 @@ export default function Inicio() {
       return;
     }
 
+    // Los precios deben ser mayores a cero.
+    if (
+      (precioMin && Number(precioMin) <= 0) ||
+      (precioMax && Number(precioMax) <= 0)
+    ) {
+      setErrorAlerta("Los precios deben ser mayores a cero.");
+      return;
+    }
+
+    // El precio mínimo no puede superar al máximo.
+    if (
+      precioMin &&
+      precioMax &&
+      Number(precioMin) > Number(precioMax)
+    ) {
+      setErrorAlerta(
+        "El precio mínimo no puede ser mayor al máximo."
+      );
+      return;
+    }
+
     // Preparamos solamente los criterios admitidos por el backend
     const criterios: CriteriosAlerta = {
       operacion,
@@ -161,7 +182,7 @@ export default function Inicio() {
       <FiltrosPropiedades
         searchParams={searchParams}
         cantidadPorPagina={cantidadPorPagina}
-        actualizarFiltros={setSearchParams}
+        actualizarFiltros={actualizarFiltros}
       />
 
        {/* Permite guardar los filtros de la búsqueda actual. */}
