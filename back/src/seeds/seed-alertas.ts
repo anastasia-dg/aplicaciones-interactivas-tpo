@@ -1,9 +1,6 @@
-
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-
 import { AppDataSource } from "../config/data-source";
-
 import { Vendedor } from "../entities/vendedor.entity";
 import { Inmobiliaria } from "../entities/inmobiliaria.entity";
 import { Propiedad } from "../entities/propiedad.entity";
@@ -11,7 +8,6 @@ import { FotoPropiedad } from "../entities/foto-propiedad.entity";
 import { Alerta } from "../entities/alerta.entity";
 import { HistorialPrecio } from "../entities/historial-precio.entity";
 import { Novedad } from "../entities/novedad.entity";
-
 import {
   EstadoPropiedad,
   TipoOperacion,
@@ -414,6 +410,28 @@ async function seed(): Promise<void> {
                   precio
 
                 );
+
+                // Variamos las amenities de las propiedades del catálogo.
+                const opcionesAmenities = [
+                ["cochera", "parrilla"],
+                ["pileta", "jardin"],
+                ["balcon", "ascensor"],
+                ["aire acondicionado", "calefaccion"],
+                ["patio", "admite mascotas"],
+                ["cochera", "seguridad 24 hs"],
+                ["terraza", "parrilla"],
+                ["gimnasio", "sum"],
+                ];
+
+                const amenities =
+                tipo === TipoPropiedad.TERRENO
+                    ? []
+                    : opcionesAmenities[i - 1];
+
+                // Actualizamos las características sin duplicar propiedades.
+                propiedad.tags = amenities;
+
+                await propiedadRepo.save(propiedad);
 
 
               catalogo.push(propiedad);

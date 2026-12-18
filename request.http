@@ -1,10 +1,45 @@
 @baseUrl = http://localhost:3000
+@idPropiedadDemo = 278
+@idBorrador = 275
+@codigoActiva = 1350aa2d3c5499e0cc84fce65bb83a8e64167c570e673b737e69392965aad1c5
+@codigoPausada = f2c89182989546f3bf9eec303061a887aea4d5e9044fd06b3a5b522a4d39d9a3
+@codigoVencida = 4ecaded07c9f460102d74c9148d477346fdf98751b841e34eff8981cff9b25d1
+@codigoBandeja = decf1e82335acd9453127c64043d2a154344f5dfb2ceb1dbf903ac8682cfffae
+
+
+# =========================================
+# COMPROBAR BACKEND
+# =========================================
 
 ### Comprobar que funciona el backend
 GET {{baseUrl}}/health
 
 
-### Previsualizar una busqueda valida
+# =========================================
+# LISTADO Y PAGINACION
+# =========================================
+
+### Listar propiedades sin filtros
+GET {{baseUrl}}/propiedades?page=1&limit=10
+
+
+### Listar propiedades en venta
+GET {{baseUrl}}/propiedades?operacion=VENTA&page=1&limit=10
+
+
+### Listar casas
+GET {{baseUrl}}/propiedades?tipo=CASA&page=1&limit=10
+
+
+### Listar propiedades de Centro
+GET {{baseUrl}}/propiedades?zona=Centro&page=1&limit=10
+
+
+# =========================================
+# PREVISUALIZACION DE ALERTAS
+# =========================================
+
+### 200 - Previsualizacion con muchas coincidencias
 POST {{baseUrl}}/alertas/previsualizar
 Content-Type: application/json
 
@@ -14,7 +49,37 @@ Content-Type: application/json
 }
 
 
-### Crear una alerta valida
+### 200 - Previsualizacion con pocas coincidencias
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "tipo": "CASA",
+    "zonas": ["Centro"],
+    "moneda": "USD",
+    "precioMax": 90000,
+    "amenities": ["cochera", "parrilla"]
+}
+
+
+### 200 - Previsualizacion sin coincidencias en el catalogo del seed
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "tipo": "CASA",
+    "moneda": "USD",
+    "precioMax": 1
+}
+
+
+# =========================================
+# CREACION Y CONSULTA DE ALERTAS
+# =========================================
+
+### 201 - Crear una alerta valida
 # @name crearAlerta
 POST {{baseUrl}}/alertas
 Content-Type: application/json
@@ -27,9 +92,45 @@ Content-Type: application/json
 }
 
 
-### Consultar la alerta creada
+### 200 - Consultar la alerta creada
 GET {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}?page=1&limit=10
 
+
+### 200 - Consultar alerta activa
+GET {{baseUrl}}/alertas/{{codigoActiva}}
+
+
+### 200 - Consultar alerta pausada
+GET {{baseUrl}}/alertas/{{codigoPausada}}
+
+
+### 200 - Consultar alerta vencida
+GET {{baseUrl}}/alertas/{{codigoVencida}}
+
+
+### 200 - Consultar primera pagina de novedades
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?page=1&limit=10
+
+
+### 200 - Consultar segunda pagina de novedades
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?page=2&limit=10
+
+
+### 200 - Consultar tercera pagina de novedades
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?page=3&limit=10
+
+
+### 200 - Filtrar novedades por nuevas publicaciones
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?tipo=NUEVA_PUBLICACION&page=1&limit=10
+
+
+### 200 - Filtrar novedades por bajas de precio
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?tipo=BAJA_DE_PRECIO&page=1&limit=10
+
+
+# =========================================
+# VALIDACIONES DEL SERVIDOR
+# =========================================
 
 ### ERROR 400 - Falta la operacion
 POST {{baseUrl}}/alertas/previsualizar
@@ -46,6 +147,28 @@ Content-Type: application/json
 
 {
     "operacion": "VENTA"
+}
+
+
+### ERROR 400 - Precio negativo
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "moneda": "USD",
+    "precioMin": -1000
+}
+
+
+### ERROR 400 - Precio igual a cero
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "moneda": "USD",
+    "precioMax": 0
 }
 
 
@@ -91,7 +214,74 @@ Content-Type: application/json
 }
 
 
-### Pausar alerta
+### ERROR 400 - Mas de cinco zonas
+POST {{baseUrl}}/alertas/previsualizar
+Content-Type: application/json
+
+{
+    "operacion": "VENTA",
+    "zonas": [
+        "Centro",
+        "Sur",
+        "Norte",
+        "Mar Azul",
+        "Zona 5",
+        "Zona 6"
+    ]
+}
+
+
+### ERROR 400 - Nombre vacio
+POST {{baseUrl}}/alertas
+Content-Type: application/json
+
+{
+    "nombre": "",
+    "telefono": "1112345678",
+    "operacion": "VENTA",
+    "tipo": "CASA"
+}
+
+
+### ERROR 400 - Telefono invalido
+POST {{baseUrl}}/alertas
+Content-Type: application/json
+
+{
+    "nombre": "Interesado de prueba",
+    "telefono": "abc123",
+    "operacion": "VENTA",
+    "tipo": "CASA"
+}
+
+
+### ERROR 400 - Paginacion invalida
+GET {{baseUrl}}/alertas/{{codigoBandeja}}?page=0&limit=10
+
+
+### ERROR 404 - Codigo inexistente
+GET {{baseUrl}}/alertas/0000000000000000000000000000000000000000000000000000000000000000
+
+
+### ERROR 409 - Crear una sexta alerta
+POST {{baseUrl}}/alertas
+Content-Type: application/json
+
+{
+    "nombre": "Prueba limite",
+    "telefono": "1100000105",
+    "operacion": "VENTA",
+    "tipo": "CASA"
+}
+
+
+# =========================================
+# CICLO DE VIDA DE LAS ALERTAS
+# =========================================
+
+# Ejecutar primero la solicitud crearAlerta.
+
+### 200 - Pausar alerta
 PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/estado
 Content-Type: application/json
 
@@ -109,7 +299,7 @@ Content-Type: application/json
 }
 
 
-### Reactivar alerta
+### 200 - Reactivar alerta
 PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/estado
 Content-Type: application/json
 
@@ -118,7 +308,7 @@ Content-Type: application/json
 }
 
 
-### Editar criterios
+### 200 - Editar criterios
 PUT {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
 Content-Type: application/json
 
@@ -130,7 +320,11 @@ Content-Type: application/json
 }
 
 
-### Marcar todas las novedades como vistas
+### 200 - Consultar criterios actualizados
+GET {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
+
+
+### 200 - Marcar todas las novedades como vistas
 PATCH {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}/novedades/vistas
 Content-Type: application/json
 
@@ -139,7 +333,7 @@ Content-Type: application/json
 }
 
 
-### Eliminar alerta
+### 204 - Eliminar alerta de prueba
 DELETE {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
 
 
@@ -147,8 +341,131 @@ DELETE {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
 GET {{baseUrl}}/alertas/{{crearAlerta.response.body.$.codigoSeguimiento}}
 
 
-### Consultar historial de precios
-GET {{baseUrl}}/propiedades/7/historial-precios
+# =========================================
+# HISTORIAL DE PRECIOS
+# =========================================
 
-### Listar propiedades con informacion de baja de precio
+### 200 - Consultar historial de precios
+GET {{baseUrl}}/propiedades/{{idPropiedadDemo}}/historial-precios
+
+
+### ERROR 404 - Consultar historial de una propiedad en borrador
+# Ejecutar antes de publicar la propiedad 275.
+GET {{baseUrl}}/propiedades/{{idBorrador}}/historial-precios
+
+
+### 200 - Listar propiedades con informacion de baja de precio
 GET {{baseUrl}}/propiedades?page=1&limit=10
+
+
+# =========================================
+# AUTENTICACION DE VENDEDORES
+# =========================================
+
+### 200 - Iniciar sesion con el vendedor 1
+# @name loginVendedor1
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "final.alertas.1@example.com",
+    "contrasena": "DemoFinal2026!"
+}
+
+
+### 200 - Iniciar sesion con el vendedor 2
+# @name loginVendedor2
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "final.alertas.2@example.com",
+    "contrasena": "DemoFinal2026!"
+}
+
+
+# =========================================
+# PERMISOS DEL VENDEDOR
+# =========================================
+
+# Ejecutar primero los logins correspondientes.
+# La propiedad 278 pertenece al vendedor 1.
+
+### 200 - El propietario consulta alertas coincidentes
+GET {{baseUrl}}/propiedades/{{idPropiedadDemo}}/alertas-coincidentes
+Authorization: Bearer {{loginVendedor1.response.body.$.token}}
+
+
+### ERROR 403 - Otro vendedor consulta las coincidencias
+GET {{baseUrl}}/propiedades/{{idPropiedadDemo}}/alertas-coincidentes
+Authorization: Bearer {{loginVendedor2.response.body.$.token}}
+
+
+### ERROR 401 - Consultar coincidencias sin autenticacion
+GET {{baseUrl}}/propiedades/{{idPropiedadDemo}}/alertas-coincidentes
+
+
+# =========================================
+# ACTIVIDAD DEL VENDEDOR
+# =========================================
+
+### 200 - Consultar actividades del vendedor
+GET {{baseUrl}}/actividades
+Authorization: Bearer {{loginVendedor1.response.body.$.token}}
+
+
+# =========================================
+# MODIFICACIONES DE PRECIO
+# =========================================
+
+# Estas solicitudes modifican los datos de prueba.
+# No es necesario ejecutarlas individualmente antes de la demo
+# de simultaneidad.
+
+### 200 - Primera modificacion de precio
+PATCH {{baseUrl}}/propiedades/{{idPropiedadDemo}}
+Authorization: Bearer {{loginVendedor1.response.body.$.token}}
+Content-Type: application/json
+
+{
+    "precio": 80000
+}
+
+
+### 200 - Segunda modificacion de precio
+PATCH {{baseUrl}}/propiedades/{{idPropiedadDemo}}
+Authorization: Bearer {{loginVendedor1.response.body.$.token}}
+Content-Type: application/json
+
+{
+    "precio": 85000
+}
+
+
+### 200 - Comprobar el historial de precios
+GET {{baseUrl}}/propiedades/{{idPropiedadDemo}}/historial-precios
+
+
+# =========================================
+# DEMO DE MODIFICACIONES SIMULTANEAS
+# =========================================
+
+# Ejecutar desde la raiz del proyecto:
+#
+# node demo-simultaneidad.cjs
+#
+# El script inicia sesion con el vendedor propietario,
+# obtiene la propiedad Final demo historial y ejecuta
+# dos solicitudes PATCH simultaneamente mediante Promise.all.
+#
+# Luego consulta el historial y comprueba que los precios
+# quedaron encadenados correctamente.
+#
+# Resultado esperado:
+# - Ambas solicitudes se completan correctamente.
+# - Se registran ambos cambios de precio.
+# - El historial conserva la consistencia.
+#
+# Test automatizado equivalente, desde back:
+#
+# npm test -- alertas.test.ts -t "Las modificaciones simultaneas"
